@@ -4,20 +4,6 @@
 #include <vector>
 #include <cstdint>
 
-// 4x4行列
-struct Matrix4x4 {
-	float m[4][4];
-};
-
-struct Matrix3x3 {
-	float m[3][3];
-};
-
-// Vector4構造体
-struct Vector4 {
-	float x, y, z, w;
-};
-
 // Vector2構造体
 struct Vector2 {
 	float x, y;
@@ -64,6 +50,21 @@ struct Vector3 {
 	}
 };
 
+// Vector4構造体
+struct Vector4 {
+	float x, y, z, w;
+};
+
+// 4x4行列
+struct Matrix4x4 {
+	float m[4][4];
+};
+
+// 3x3行列
+struct Matrix3x3 {
+	float m[3][3];
+};
+
 // AABB構造体
 struct AABB {
 	Vector3 min;
@@ -74,21 +75,6 @@ struct Transform {
 	Vector3 scale;
 	Vector3 rotate;
 	Vector3 translate;
-};
-
-// 頂点データ
-struct VertexData {
-	Vector4 position;
-	Vector2 texcoord;
-	Vector3 normal;
-};
-
-// マテリアル
-struct Material {
-	Vector4 color;
-	int32_t enableLighting;
-	float padding[3];
-	Matrix4x4 uvTransform;
 };
 
 // UVTransform用の変数
@@ -102,31 +88,6 @@ inline Transform uvTransformSprite{
 struct TransformationMatrix {
 	Matrix4x4 wvp;
 	Matrix4x4 world;
-};
-
-// 平行光源
-struct DirectionalLight {
-	// ライトの色
-	Vector4 color;
-	// ライトの向き
-	Vector3 direction;
-	// 輝度(明るさ)
-	float intensity;
-};
-
-// マテリアルデータ
-struct MaterialData {
-	std::string textureFilePath;
-};
-
-// モデルデータ
-struct ModelData {
-	std::vector<VertexData> vertices;
-	MaterialData material;
-};
-
-struct Camera {
-	Vector3 pos;
 };
 
 class MathUtils {
@@ -176,7 +137,4 @@ public:
 
 	// 正規化関数
 	static Vector3 Normalize(const Vector3& vector);
-
-public:
-	static Camera camera;
 };

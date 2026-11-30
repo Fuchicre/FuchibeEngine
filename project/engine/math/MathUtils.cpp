@@ -1,8 +1,6 @@
 #include "MathUtils.h"
 #include <cassert>
 
-Camera MathUtils::camera = { { 0.0f, 0.0f, -10.0f } };
-
 // 拡大縮小行列
 Matrix4x4 MathUtils::MakeScaleMatrix(const Vector3& scale) {
 
@@ -57,7 +55,6 @@ Matrix4x4 MathUtils::MakeRotateXMatrix(float theta) {
 	result.m[3][3] = 1.0f;
 
 	return result;
-
 }
 
 // Y軸の回転行列の作成関数
@@ -86,7 +83,6 @@ Matrix4x4 MathUtils::MakeRotateYMatrix(float theta) {
 	result.m[3][3] = 1.0f;
 
 	return result;
-
 }
 
 // Z軸の回転行列の作成関数
@@ -115,7 +111,6 @@ Matrix4x4 MathUtils::MakeRotateZMatrix(float theta) {
 	result.m[3][3] = 1.0f;
 
 	return result;
-
 }
 
 // 平行移動行列
@@ -185,7 +180,6 @@ Matrix4x4 MathUtils::MakeAffineMatrix(Vector3 scale, Vector3 rotateXYZ, Vector3 
 	Matrix4x4 result = Multiply(matSR, translateMatrix);
 
 	return result;
-
 }
 
 // 透視投影行列を作成する関数
@@ -206,7 +200,6 @@ Matrix4x4 MathUtils::MakePerspectiveFovMatrix(float fovY, float aspectRatio, flo
 	result.m[3][3] = 0.0f;
 
 	return result;
-
 }
 
 // 正射影行列を作成する関数
@@ -243,7 +236,6 @@ Matrix4x4 MathUtils::MakeViewportMatrix(float left, float top, float width, floa
 	result.m[3][3] = 1.0f;
 
 	return result;
-
 }
 
 // 逆行列の作成関数
@@ -327,7 +319,6 @@ Matrix4x4 MathUtils::MakeIdentity4x4() {
 	result.m[3][3] = 1.0f;
 
 	return result;
-
 }
 
 // 座標変換行列
@@ -348,7 +339,6 @@ Vector3 MathUtils::TransformMatrix(const Vector3& vector, const Matrix4x4& matri
 	}
 
 	return result;
-
 }
 
 // 長さ(ノルム)
@@ -373,5 +363,4 @@ Vector3 MathUtils::Normalize(const Vector3& vector) {
 	result.z = vector.z / length;
 
 	return result;
-
 }

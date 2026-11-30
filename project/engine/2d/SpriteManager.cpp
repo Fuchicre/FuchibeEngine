@@ -26,7 +26,7 @@ void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
 void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 
 	// 範囲外アクセス防止
-	assert(blendMode >= kBlendModeNone && blendMode < kCountOfBlendMode);
+	assert(static_cast<size_t>(blendMode) < kCountOfBlendMode);
 
 	// コマンドリストの取得
 	ID3D12GraphicsCommandList* commandList = mDXPlatform->GetCommandList();
@@ -70,23 +70,9 @@ void SpriteManager::CreateRootSignature() {
 	// Offsetを自動で計算
 	descriptorRange[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-	D3D12_DESCRIPTOR_RANGE descriptorRangeForInstancing[1] = {};
-
-	// 0から始まる
-	descriptorRangeForInstancing[0].BaseShaderRegister = 0;
-
-	// 数は1つ
-	descriptorRangeForInstancing[0].NumDescriptors = 1;
-
-	// SRVを使う
-	descriptorRangeForInstancing[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-
-	// Offsetを自動で計算
-	descriptorRangeForInstancing[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
 	// RootParameterの生成
 	// PixelShaderのMaterialとVertexShaderのTransformとSRV
-	D3D12_ROOT_PARAMETER rootParameters[4] = {};
+	D3D12_ROOT_PARAMETER rootParameters[3] = {};
 
 	// CBVを使う
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -97,17 +83,14 @@ void SpriteManager::CreateRootSignature() {
 	// レジスタ番号0とバインドする
 	rootParameters[0].Descriptor.ShaderRegister = 0;
 
-	// DescriptorTableを使う
-	rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+	// CBVを使う
+	rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 
 	// VertexShaderで使う
 	rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
-	// Tableの中身の配列を指定
-	rootParameters[1].DescriptorTable.pDescriptorRanges = descriptorRangeForInstancing;
-
-	// Tableで利用する数
-	rootParameters[1].DescriptorTable.NumDescriptorRanges = _countof(descriptorRangeForInstancing);
+	// レジスタ番号0とバインドする
+	rootParameters[1].Descriptor.ShaderRegister = 0;
 
 	// DescriptorTableを使う
 	rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
@@ -120,15 +103,6 @@ void SpriteManager::CreateRootSignature() {
 
 	// Tableで利用する数
 	rootParameters[2].DescriptorTable.NumDescriptorRanges = _countof(descriptorRange);
-
-	// CBVを使う
-	rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-
-	// PixelShaderで使う
-	rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-
-	// レジスタ番号3を使う
-	rootParameters[3].Descriptor.ShaderRegister = 3;
 
 	// ルートパラメータ配列へのポインタ
 	descriptionRootSignature.pParameters = rootParameters;
@@ -296,10 +270,10 @@ void SpriteManager::CreateGraphicsPipelineState() {
 
 #pragma region シェーダーをコンパイルする
 
-	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = mDXPlatform->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = mDXPlatform->CompileShader(L"resources/shaders/Object2d.VS.hlsl", L"vs_6_0");
 	assert(vertexShaderBlob != nullptr);
 
-	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDXPlatform->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDXPlatform->CompileShader(L"resources/shaders/Object2d.PS.hlsl", L"ps_6_0");
 	assert(pixelShaderBlob != nullptr);
 
 #pragma endregion

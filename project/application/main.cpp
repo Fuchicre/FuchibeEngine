@@ -25,6 +25,11 @@
 #include "ParticleManager.h"
 #include "SpriteManager.h"
 #include "SpriteInstance.h"
+#include "VertexData.h"
+#include "Material.h"
+#include "MaterialData.h"
+#include "ModelData.h"
+#include "DirectionalLight.h"
 #include <random>
 #include <memory>
 #include <numbers>
@@ -1666,6 +1671,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			activeVertexCount = UINT(fenceModelData.vertices.size());
 		}
 
+		// Spriteの更新処理
+		spriteInstance->Update();
+
 		// ImGuiの内部コマンドを生成する
 #ifdef USE_IMGUI
 		ImGui::Render();
@@ -1734,6 +1742,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		// Spriteの描画準備(Spriteの描画に共通のグラフィックスコマンドを積む)
 		spriteManager->GeneralDrawingSettings();
+
+		// Spriteの描画
+		spriteInstance->Draw();
 
 		// 実際のcommandListのImGui描画コマンドを積む
 #ifdef USE_IMGUI
