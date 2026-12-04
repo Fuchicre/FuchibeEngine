@@ -2,9 +2,10 @@
 #include "SpriteManager.h"
 #include "DirectXPlatform.h"
 #include "WindowsApi.h"
+#include "TextureManager.h"
 
 // 初期化関数
-void SpriteInstance::Initialize(SpriteManager* spriteManager) {
+void SpriteInstance::Initialize(SpriteManager* spriteManager, std::string textureFilePath) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	this->mSpriteManager = spriteManager;
@@ -17,6 +18,9 @@ void SpriteInstance::Initialize(SpriteManager* spriteManager) {
 
 	// 座標変換リソース作成関数
 	CreateTransformationMatrixData();
+
+	// 単位行列を書きこんでおく
+	textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
 }
 
 // 更新関数
@@ -52,6 +56,11 @@ void SpriteInstance::Update() {
 	indexData[4] = 3;
 	indexData[5] = 2;
 
+	// メンバ変数の座標をTransformに反映させる
+	transform.translate = { this->mPosition.x, this->mPosition.y, 0.0f };
+	transform.rotate = { 0.0f, 0.0f, this->mRotation };
+	transform.scale = { this->mSize.x, this->mSize.y, 1.0f };
+
 	// TransformからWorldMatrixを作る
 	Matrix4x4 worldMatrix = MathUtils::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
 
@@ -86,11 +95,17 @@ void SpriteInstance::Draw() {
 	// 座標変換行列CBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResource->GetGPUVirtualAddress());
 
-	// SRVのDescriptorTableの先頭を設定(仮でuvChecker.pngのインデックス5)
-	commandList->SetGraphicsRootDescriptorTable(2, dxPlatform->GetSRVGPUDescriptorHandle(5));
+	// SRVのDescriptorTableの先頭を設定
+	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 
 	// 描画!(DrawCall/ドローコール)
 	commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
+}
+
+// テクスチャ変更関数
+void SpriteInstance::ChangeTexture(std::string textureFilePath) {
+	// ファイルパスからテクスチャ番号を検索し、記録しておく
+	textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
 }
 
 // 頂点データ作成関数

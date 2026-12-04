@@ -2,6 +2,7 @@
 #include <d3d12.h>
 #include <wrl.h>
 #include <cstdint>
+#include <string>
 #include "MathUtils.h"
 
 // 前方宣言
@@ -38,13 +39,40 @@ public:
 	};
 
 	// 初期化関数
-	void Initialize(SpriteManager* spriteManager);
+	void Initialize(SpriteManager* spriteManager, std::string textureFilePath);
 
 	// 更新関数
 	void Update();
 
 	// 描画関数
 	void Draw();
+
+	// テクスチャ変更関数
+	void ChangeTexture(std::string textureFilePath);
+
+	// 座標のgetter
+	const Vector2& GetPosition() const { return mPosition; }
+
+	// 座標のsetter
+	void SetPosition(const Vector2& position) { this->mPosition = position; }
+
+	// 回転のgetter
+	float GetRotation() const { return mRotation; }
+
+	// 回転のsetter
+	void SetRotation(float rotation) { this->mRotation = rotation; }
+
+	// 色のgetter
+	const Vector4& GetColor() const { return materialData->color; }
+
+	// 色のsetter
+	void SetColor(const Vector4& color) { materialData->color = color; }
+
+	// サイズのgetter
+	Vector2 GetSize() const { return mSize; }
+
+	// サイズのsetter
+	void SetSize(const Vector2& size) { this->mSize = size; }
 
 private:
 	// 頂点データ作成関数
@@ -58,6 +86,9 @@ private:
 
 private:
 	SpriteManager* mSpriteManager = nullptr;
+	Vector2 mPosition = { 0.0f, 0.0f };
+	float mRotation = 0.0f;
+	Vector2 mSize = { 640.0f, 360.0f };
 
 	// バッファリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
@@ -74,4 +105,7 @@ private:
 	// バッファリソースの使い道を補足するバッファビュー
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+
+	// テクスチャ番号
+	uint32_t textureIndex = 0;
 };

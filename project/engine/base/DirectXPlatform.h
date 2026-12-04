@@ -41,9 +41,6 @@ public:
 		const Microsoft::WRL::ComPtr<ID3D12Resource>& texture,
 		const DirectX::ScratchImage& mipImages);
 
-	// テクスチャファイル読み込み関数
-	static DirectX::ScratchImage LoadTexture(const std::string& filePath);
-
 	// 描画前処理関数
 	void PreDraw();
 
@@ -115,6 +112,10 @@ private:
 
 	// FPS固定更新関数
 	void UpdateFixFps();
+
+public:
+	// 最大SRV数(最大テクスチャ枚数)
+	static const uint32_t kMaxSRVCount;
 
 private:
 	// WindowsAPI

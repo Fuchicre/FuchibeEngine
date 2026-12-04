@@ -7,6 +7,37 @@
 // Vector2構造体
 struct Vector2 {
 	float x, y;
+
+	// + 演算子のオーバーロード
+	Vector2 operator+(const Vector2& obj) const {
+		Vector2 sc;
+		sc.x = this->x + obj.x;
+		sc.y = this->y + obj.y;
+		return sc;
+	}
+
+	// += 演算子のオーバーロード
+	Vector2& operator+=(const Vector2& obj) {
+		x += obj.x;
+		y += obj.y;
+		return *this;
+	}
+
+	// - 演算子のオーバーロード
+	Vector2 operator-(const Vector2& obj) const {
+		Vector2 sc;
+		sc.x = this->x - obj.x;
+		sc.y = this->y - obj.y;
+		return sc;
+	}
+
+	// Vector2 * float の掛け算オーバーロード
+	Vector2 operator*(float s) const {
+		Vector2 sc;
+		sc.x = this->x * s;
+		sc.y = this->y * s;
+		return sc;
+	}
 };
 
 struct Vector3 {

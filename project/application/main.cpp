@@ -30,6 +30,7 @@
 #include "MaterialData.h"
 #include "ModelData.h"
 #include "DirectionalLight.h"
+#include "TextureManager.h"
 #include <random>
 #include <memory>
 #include <numbers>
@@ -235,15 +236,32 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ID3D12Device* device = dxPlatform->GetDevice();
 	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
 
+	// テクスチャマネージャーの初期化
+	TextureManager::GetInstance()->Initialize(dxPlatform);
+
 	// スプライト共通部の初期化
 	SpriteManager* spriteManager = nullptr;
 	spriteManager = new SpriteManager();
 	spriteManager->Initialize(dxPlatform);
 
+	// スプライト用テクスチャの読み込み
+	TextureManager::GetInstance()->LoadTexture("resources/plane/uvChecker.png");
+	TextureManager::GetInstance()->LoadTexture("resources/sprite/monsterBall.png");
+
 	// スプライト1枚分の初期化
-	SpriteInstance* spriteInstance = nullptr;
-	spriteInstance = new SpriteInstance();
-	spriteInstance->Initialize(spriteManager);
+	std::vector<SpriteInstance*> sprites;
+
+	for (uint32_t i = 0; i < 5; ++i) {
+		// 1体分のポインタ変数は単数形(sprite)にする
+		SpriteInstance* sprite = new SpriteInstance();
+		// 偶数番目はuvChecker.png、奇数番目はmonsterBall.pngにする
+		std::string texturePath = (i % 2 == 0) ? "resources/plane/uvChecker.png" : "resources/sprite/monsterBall.png";
+		sprite->Initialize(spriteManager, texturePath);
+		sprite->SetPosition({ 100.0f + i * 200.0f, 100.0f });
+		sprite->SetSize({ 150.0f, 150.0f });
+		// 配列(sprites)に1体分(sprite)を追加する
+		sprites.push_back(sprite);
+	}
 
 	//======================================
 	// 入力管理クラスのインスタンス生成と初期化
@@ -1085,11 +1103,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region plane.objモデル
 
-	DirectX::ScratchImage planeModelMipImages = DirectXPlatform::LoadTexture(planeModelData.material.textureFilePath);
-	const DirectX::TexMetadata& planeModelMetadata = planeModelMipImages.GetMetadata();
+	TextureManager::GetInstance()->LoadTexture(planeModelData.material.textureFilePath);
+	//DirectX::ScratchImage planeModelMipImages = DirectXPlatform::LoadTexture(planeModelData.material.textureFilePath);
+	//const DirectX::TexMetadata& planeModelMetadata = planeModelMipImages.GetMetadata();
 
-	// リソース作成
-	Microsoft::WRL::ComPtr<ID3D12Resource> planeModelTextureResource = dxPlatform->CreateTextureResource(planeModelMetadata);
+	//// リソース作成
+	//Microsoft::WRL::ComPtr<ID3D12Resource> planeModelTextureResource = dxPlatform->CreateTextureResource(planeModelMetadata);
 
 #pragma endregion
 
@@ -1099,11 +1118,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region uvChecker.png
 
-	DirectX::ScratchImage uvCheckerMipImages = DirectXPlatform::LoadTexture("resources/plane/uvChecker.png");
-	const DirectX::TexMetadata& uvCheckerMetadata = uvCheckerMipImages.GetMetadata();
+	TextureManager::GetInstance()->LoadTexture("resources/plane/uvChecker.png");
+	//DirectX::ScratchImage uvCheckerMipImages = DirectXPlatform::LoadTexture("resources/plane/uvChecker.png");
+	//const DirectX::TexMetadata& uvCheckerMetadata = uvCheckerMipImages.GetMetadata();
 
-	// リソース作成
-	Microsoft::WRL::ComPtr<ID3D12Resource> uvCheckerTextureResource = dxPlatform->CreateTextureResource(uvCheckerMetadata);
+	//// リソース作成
+	//Microsoft::WRL::ComPtr<ID3D12Resource> uvCheckerTextureResource = dxPlatform->CreateTextureResource(uvCheckerMetadata);
 
 #pragma endregion
 
@@ -1113,11 +1133,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region axis.objモデル
 
-	DirectX::ScratchImage axisModelMipImages = DirectXPlatform::LoadTexture(axisModelData.material.textureFilePath);
-	const DirectX::TexMetadata& axisModelMetadata = axisModelMipImages.GetMetadata();
+	TextureManager::GetInstance()->LoadTexture(axisModelData.material.textureFilePath);
+	//DirectX::ScratchImage axisModelMipImages = DirectXPlatform::LoadTexture(axisModelData.material.textureFilePath);
+	//const DirectX::TexMetadata& axisModelMetadata = axisModelMipImages.GetMetadata();
 
-	// リソース作成
-	Microsoft::WRL::ComPtr<ID3D12Resource> axisModelTextureResource = dxPlatform->CreateTextureResource(axisModelMetadata);
+	//// リソース作成
+	//Microsoft::WRL::ComPtr<ID3D12Resource> axisModelTextureResource = dxPlatform->CreateTextureResource(axisModelMetadata);
 
 #pragma endregion
 
@@ -1127,11 +1148,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region fence.objモデル
 
-	DirectX::ScratchImage fenceModelMipImages = DirectXPlatform::LoadTexture(fenceModelData.material.textureFilePath);
-	const DirectX::TexMetadata& fenceModelMetadata = fenceModelMipImages.GetMetadata();
+	TextureManager::GetInstance()->LoadTexture(fenceModelData.material.textureFilePath);
+	//DirectX::ScratchImage fenceModelMipImages = DirectXPlatform::LoadTexture(fenceModelData.material.textureFilePath);
+	//const DirectX::TexMetadata& fenceModelMetadata = fenceModelMipImages.GetMetadata();
 
-	// リソース作成
-	Microsoft::WRL::ComPtr<ID3D12Resource> fenceModelTextureResource = dxPlatform->CreateTextureResource(fenceModelMetadata);
+	//// リソース作成
+	//Microsoft::WRL::ComPtr<ID3D12Resource> fenceModelTextureResource = dxPlatform->CreateTextureResource(fenceModelMetadata);
 
 #pragma endregion
 
@@ -1150,7 +1172,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region plane.objモデルのテクスチャを転送
 
 	// 転送関数を呼び出し、コピーコマンドをコマンドリストに積む(中間リソースが戻る)
-	Microsoft::WRL::ComPtr<ID3D12Resource> planeModelIntermediateResource = dxPlatform->UploadTextureData(planeModelTextureResource, planeModelMipImages);
+	//Microsoft::WRL::ComPtr<ID3D12Resource> planeModelIntermediateResource = dxPlatform->UploadTextureData(planeModelTextureResource, planeModelMipImages);
 
 #pragma endregion
 
@@ -1160,7 +1182,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region uvChecker.pngのテクスチャを転送
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> uvCheckerIntermediateResource = dxPlatform->UploadTextureData(uvCheckerTextureResource, uvCheckerMipImages);
+	//Microsoft::WRL::ComPtr<ID3D12Resource> uvCheckerIntermediateResource = dxPlatform->UploadTextureData(uvCheckerTextureResource, uvCheckerMipImages);
 
 #pragma endregion
 
@@ -1171,7 +1193,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region axis.objモデルのテクスチャを転送
 
 	// 転送関数を呼び出し、コピーコマンドをコマンドリストに積む(中間リソースが戻る)
-	Microsoft::WRL::ComPtr<ID3D12Resource> axisModelIntermediateResource = dxPlatform->UploadTextureData(axisModelTextureResource, axisModelMipImages);
+	//Microsoft::WRL::ComPtr<ID3D12Resource> axisModelIntermediateResource = dxPlatform->UploadTextureData(axisModelTextureResource, axisModelMipImages);
 
 #pragma endregion
 
@@ -1182,12 +1204,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region fence.objモデルのテクスチャを転送
 
 	// 転送関数を呼び出し、コピーコマンドをコマンドリストに積む(中間リソースが戻る)
-	Microsoft::WRL::ComPtr<ID3D12Resource> fenceModelIntermediateResource = dxPlatform->UploadTextureData(fenceModelTextureResource, fenceModelMipImages);
+	//Microsoft::WRL::ComPtr<ID3D12Resource> fenceModelIntermediateResource = dxPlatform->UploadTextureData(fenceModelTextureResource, fenceModelMipImages);
 
 #pragma endregion
 
 	// 初期化時のテクスチャ転送コマンドの実行とGPU完了待ち
-	dxPlatform->ExecuteCommandListAndWait();
+	//dxPlatform->ExecuteCommandListAndWait();
 
 #pragma endregion
 
@@ -1204,18 +1226,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region plane.objモデルのテクスチャのSRVを作成
 
 	// metaDataを基にSRVを作成
-	D3D12_SHADER_RESOURCE_VIEW_DESC planeModelSrvDesc{};
-	planeModelSrvDesc.Format = planeModelMetadata.format;
-	planeModelSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	//D3D12_SHADER_RESOURCE_VIEW_DESC planeModelSrvDesc{};
+	//planeModelSrvDesc.Format = planeModelMetadata.format;
+	//planeModelSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 
 	// 2Dテクスチャ
-	planeModelSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+	//planeModelSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 
 	// テクスチャリソースが持っているすべてのミップマップレベルを自動的にすべて割り当てる(符号なし整数の最大値を直接表す「0xFFFFFFFF」に書き換える)
-	planeModelSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
+	//planeModelSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
 
 	// SRVを作成(インデックス1の場所に書き込まれる)
-	device->CreateShaderResourceView(planeModelTextureResource.Get(), &planeModelSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(1));
+	//device->CreateShaderResourceView(planeModelTextureResource.Get(), &planeModelSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(1));
 
 #pragma endregion
 
@@ -1225,16 +1247,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region axis.objモデルのテクスチャのSRVを作成
 
-	D3D12_SHADER_RESOURCE_VIEW_DESC axisModelSrvDesc{};
-	axisModelSrvDesc.Format = axisModelMetadata.format;
-	axisModelSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	//D3D12_SHADER_RESOURCE_VIEW_DESC axisModelSrvDesc{};
+	//axisModelSrvDesc.Format = axisModelMetadata.format;
+	//axisModelSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 
 	// 2Dテクスチャ
-	axisModelSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	axisModelSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
+	//axisModelSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+	//axisModelSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
 
 	// SRVを作成(インデックス2の場所に書き込まれる)
-	device->CreateShaderResourceView(axisModelTextureResource.Get(), &axisModelSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(2));
+	//device->CreateShaderResourceView(axisModelTextureResource.Get(), &axisModelSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(2));
 
 #pragma endregion
 
@@ -1244,16 +1266,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region fence.objモデルのテクスチャのSRVを作成
 
-	D3D12_SHADER_RESOURCE_VIEW_DESC fenceModelSrvDesc{};
-	fenceModelSrvDesc.Format = fenceModelMetadata.format;
-	fenceModelSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	//D3D12_SHADER_RESOURCE_VIEW_DESC fenceModelSrvDesc{};
+	//fenceModelSrvDesc.Format = fenceModelMetadata.format;
+	//fenceModelSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 
 	// 2Dテクスチャ
-	fenceModelSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	fenceModelSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
+	//fenceModelSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+	//fenceModelSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
 
 	// SRVを作成(インデックス3の場所に書き込まれる)
-	device->CreateShaderResourceView(fenceModelTextureResource.Get(), &fenceModelSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(3));
+	//device->CreateShaderResourceView(fenceModelTextureResource.Get(), &fenceModelSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(3));
 
 #pragma endregion
 
@@ -1263,16 +1285,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region uvChecker.pngのテクスチャのSRVを作成
 
-	D3D12_SHADER_RESOURCE_VIEW_DESC uvCheckerSrvDesc{};
-	uvCheckerSrvDesc.Format = uvCheckerMetadata.format;
-	uvCheckerSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	//D3D12_SHADER_RESOURCE_VIEW_DESC uvCheckerSrvDesc{};
+	//uvCheckerSrvDesc.Format = uvCheckerMetadata.format;
+	//uvCheckerSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 
 	// 2Dテクスチャ
-	uvCheckerSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	uvCheckerSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
+	//uvCheckerSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+	//uvCheckerSrvDesc.Texture2D.MipLevels = 0xFFFFFFFF;
 
 	// SRVを作成(インデックス5の場所に書き込まれる)
-	device->CreateShaderResourceView(uvCheckerTextureResource.Get(), &uvCheckerSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(5));
+	//device->CreateShaderResourceView(uvCheckerTextureResource.Get(), &uvCheckerSrvDesc, dxPlatform->GetSRVCPUDescriptorHandle(5));
 
 #pragma endregion
 
@@ -1284,9 +1306,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region パーティクル関係の初期化
 
-	// パーティクルマネージャーの生成と初期化(インデックス4を使用)
+	// パーティクルマネージャーの生成と初期化(インデックス10を使用)
 	std::unique_ptr<ParticleManager> particleManager = std::make_unique<ParticleManager>();
-	particleManager->Initialize(dxPlatform, 4);
+	particleManager->Initialize(dxPlatform, 10);
 
 	// Emitterの初期化
 	Emitter emitter{};
@@ -1631,10 +1653,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		// Emitterの自動発生更新処理
 		if (particleManager->GetIsParticlesUpdate()) {
-
 			// 時刻を進める
 			emitter.frequencyTime += kDeltaTime;
-
 			// 頻度を超えたら発生
 			if (emitter.frequency <= emitter.frequencyTime) {
 				// 発生処理
@@ -1672,7 +1692,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 
 		// Spriteの更新処理
-		spriteInstance->Update();
+		for (SpriteInstance* sprite : sprites) {
+			sprite->Update();
+		}
 
 		// ImGuiの内部コマンドを生成する
 #ifdef USE_IMGUI
@@ -1712,22 +1734,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			// Plane(uvChecker.png)の描画設定
 			commandList->SetGraphicsRootConstantBufferView(0, planeModelMaterialResource.Get()->GetGPUVirtualAddress());
 			commandList->IASetVertexBuffers(0, 1, &planeModelVertexBufferView);
-			commandList->SetGraphicsRootDescriptorTable(2, dxPlatform->GetSRVGPUDescriptorHandle(5));
+			uint32_t textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath("resources/plane/uvChecker.png");
+			commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 		} else if (currentModelIndex == 1) {
 			// Plane(circle.png)の描画設定
 			commandList->SetGraphicsRootConstantBufferView(0, planeModelMaterialResource.Get()->GetGPUVirtualAddress());
 			commandList->IASetVertexBuffers(0, 1, &planeModelVertexBufferView);
-			commandList->SetGraphicsRootDescriptorTable(2, dxPlatform->GetSRVGPUDescriptorHandle(1));
+			uint32_t textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(planeModelData.material.textureFilePath);
+			commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 		} else if (currentModelIndex == 2) {
 			// Axisの描画設定
 			commandList->SetGraphicsRootConstantBufferView(0, axisModelMaterialResource.Get()->GetGPUVirtualAddress());
 			commandList->IASetVertexBuffers(0, 1, &axisModelVertexBufferView);
-			commandList->SetGraphicsRootDescriptorTable(2, dxPlatform->GetSRVGPUDescriptorHandle(2));
+			uint32_t textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(axisModelData.material.textureFilePath);
+			commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 		} else if (currentModelIndex == 3) {
 			// Fenceの描画設定
 			commandList->SetGraphicsRootConstantBufferView(0, fenceModelMaterialResource.Get()->GetGPUVirtualAddress());
 			commandList->IASetVertexBuffers(0, 1, &fenceModelVertexBufferView);
-			commandList->SetGraphicsRootDescriptorTable(2, dxPlatform->GetSRVGPUDescriptorHandle(3));
+			uint32_t textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(fenceModelData.material.textureFilePath);
+			commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 		}
 
 		// plane.obj(currentModelIndex == 0 または 1)のみパーティクルの生きている数をインスタンス描画し、他モデルは1枚描画する
@@ -1744,7 +1770,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		spriteManager->GeneralDrawingSettings();
 
 		// Spriteの描画
-		spriteInstance->Draw();
+		for (SpriteInstance* sprite : sprites) {
+			sprite->Draw();
+		}
 
 		// 実際のcommandListのImGui描画コマンドを積む
 #ifdef USE_IMGUI
@@ -1786,12 +1814,17 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	audioManager->Finalize();
 
 	// SpriteInstanceの解放処理
-	delete spriteInstance;
-	spriteInstance = nullptr;
+	for (SpriteInstance* sprite : sprites) {
+		delete sprite;
+	}
+	sprites.clear();
 
 	// SpriteManagerの解放処理
 	delete spriteManager;
 	spriteManager = nullptr;
+
+	// TextureManagerの解放処理
+	TextureManager::GetInstance()->Finalize();
 
 	// DirectXPlatformの解放
 	delete dxPlatform;

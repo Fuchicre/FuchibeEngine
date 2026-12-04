@@ -15,6 +15,8 @@
 
 using namespace Microsoft::WRL;
 
+const uint32_t DirectXPlatform::kMaxSRVCount = 512;
+
 // 初期化関数
 void DirectXPlatform::Initialize(WindowsApi* pWindowsApi) {
 
@@ -373,9 +375,9 @@ void DirectXPlatform::CreateDepthStencilTexture() {
 	}
 
 	// SRV用ヒープの作成
-	srvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 128, true);
+	srvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSRVCount, true);
 
-	// 深度バッファリソースの生成（幅・高さを指定）
+	// 深度バッファリソースの生成(幅・高さを指定)
 	depthStencilResource = CreateDepthBuffer(WindowsApi::kClientWidth, WindowsApi::kClientHeight);
 
 	// DSV用ヒープの作成
@@ -584,24 +586,6 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::UploadTextureData(const 
 
 	commandList->ResourceBarrier(1, &barrier);
 	return intermediateResource;
-}
-
-// テクスチャファイル読み込み関数
-DirectX::ScratchImage DirectXPlatform::LoadTexture(const std::string& filePath) {
-
-	// テクスチャファイルを読んで、プログラムで扱えるようにする
-	DirectX::ScratchImage image{};
-	std::wstring filePathW = StringUtility::ConvertString(filePath);
-	HRESULT hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
-	assert(SUCCEEDED(hr));
-
-	// ミップマップの作成
-	DirectX::ScratchImage mipImages{};
-	hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_SRGB, 0, mipImages);
-	assert(SUCCEEDED(hr));
-
-	// ミップマップ付きのデータを返す
-	return mipImages;
 }
 
 // 描画前処理関数
