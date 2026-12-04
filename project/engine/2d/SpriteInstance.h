@@ -39,7 +39,7 @@ public:
 	};
 
 	// 初期化関数
-	void Initialize(SpriteManager* spriteManager, std::string textureFilePath);
+	void Initialize(SpriteManager* spriteManager, uint32_t textureIndex = UINT32_MAX);
 
 	// 更新関数
 	void Update();
@@ -68,11 +68,47 @@ public:
 	// 色のsetter
 	void SetColor(const Vector4& color) { materialData->color = color; }
 
+	// UVTransformのgetter
+	const Matrix4x4& GetUvTransform() const { return materialData->uvTransform; }
+
+	// UVTransformのsetter
+	void SetUvTransform(const Matrix4x4& uvTransform) { materialData->uvTransform = uvTransform; }
+
 	// サイズのgetter
 	Vector2 GetSize() const { return mSize; }
 
 	// サイズのsetter
 	void SetSize(const Vector2& size) { this->mSize = size; }
+
+	// アンカーポイントのgetter
+	const Vector2& GetAnchorPoint() const { return mAnchorPoint; }
+
+	// アンカーポイントのsetter
+	void SetAnchorPoint(const Vector2& anchorPoint) { this->mAnchorPoint = anchorPoint; }
+
+	// 左右フリップのgetter
+	bool GetFlipX() const { return mIsFlipX; }
+
+	// 左右フリップのsetter
+	void SetFlipX(bool isFlipX) { mIsFlipX = isFlipX; }
+
+	// 上下フリップのgetter
+	bool GetFlipY() const { return mIsFlipY; }
+
+	// 上下フリップのsetter
+	void SetFlipY(bool isFlipY) { mIsFlipY = isFlipY; }
+
+	// テクスチャ左上座標のgetter
+	const Vector2& GetTextureLeftTop() const { return mTextureLeftTop; }
+
+	// テクスチャ切り出しサイズのgetter
+	const Vector2& GetTextureSize() const { return mTextureSize; }
+
+	// テクスチャ左上座標のsetter
+	void SetTextureLeftTop(const Vector2& leftTop) { mTextureLeftTop = leftTop; }
+
+	// テクスチャ切り出しサイズのsetter
+	void SetTextureSize(const Vector2& size) { mTextureSize = size; }
 
 private:
 	// 頂点データ作成関数
@@ -83,6 +119,9 @@ private:
 
 	// 座標変換リソース作成関数
 	void CreateTransformationMatrixData();
+
+	// テクスチャサイズをイメージに合わせる関数
+	void AdjustTextureSizeToImage();
 
 private:
 	SpriteManager* mSpriteManager = nullptr;
@@ -107,5 +146,20 @@ private:
 	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
 
 	// テクスチャ番号
-	uint32_t textureIndex = 0;
+	uint32_t mTextureIndex = 0;
+
+	// アンカーポイント
+	Vector2 mAnchorPoint = { 0.0f, 0.0f };
+
+	// 左右フリップの反転フラグ
+	bool mIsFlipX = false;
+
+	// 上下フリップの反転フラグ
+	bool mIsFlipY = false;
+
+	// テクスチャ左上座標
+	Vector2 mTextureLeftTop = { 0.0f, 0.0f };
+
+	// テクスチャ切り出しサイズ
+	Vector2 mTextureSize = { 100.0f, 100.0f };
 };

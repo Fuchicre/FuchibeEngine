@@ -21,6 +21,9 @@ public:
 	// テクスチャ番号からGPUハンドルを取得する関数
 	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(uint32_t textureIndex);
 
+	// メタデータを取得する関数
+	const DirectX::TexMetadata& GetMetadata(uint32_t textureIndex);
+
 	// 終了関数
 	void Finalize();
 

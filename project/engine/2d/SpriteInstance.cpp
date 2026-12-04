@@ -5,10 +5,11 @@
 #include "TextureManager.h"
 
 // 初期化関数
-void SpriteInstance::Initialize(SpriteManager* spriteManager, std::string textureFilePath) {
+void SpriteInstance::Initialize(SpriteManager* spriteManager, uint32_t textureIndex) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	this->mSpriteManager = spriteManager;
+	this->mTextureIndex = textureIndex;
 
 	// 頂点データ作成関数
 	CreateVertexData();
@@ -19,33 +20,58 @@ void SpriteInstance::Initialize(SpriteManager* spriteManager, std::string textur
 	// 座標変換リソース作成関数
 	CreateTransformationMatrixData();
 
-	// 単位行列を書きこんでおく
-	textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+	// テクスチャの幅と高さを取得してSpriteの切り出しサイズに反映させる
+	if (this->mTextureIndex != UINT32_MAX) {
+		// テクスチャサイズをイメージに合わせる関数
+		AdjustTextureSizeToImage();
+	}
 }
 
 // 更新関数
 void SpriteInstance::Update() {
 
+	float left = 0.0f - mAnchorPoint.x;
+	float right = 1.0f - mAnchorPoint.x;
+	float top = 0.0f - mAnchorPoint.y;
+	float bottom = 1.0f - mAnchorPoint.y;
+
+	// 左右反転
+	if (mIsFlipX) {
+		std::swap(left, right);
+	}
+
+	// 上下反転
+	if (mIsFlipY) {
+		std::swap(top, bottom);
+	}
+
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetadata(mTextureIndex);
+
+	float texLeft = mTextureLeftTop.x / static_cast<float>(metadata.width);
+	float texRight = (mTextureLeftTop.x + mTextureSize.x) / static_cast<float>(metadata.width);
+	float texTop = mTextureLeftTop.y / static_cast<float>(metadata.height);
+	float texBottom = (mTextureLeftTop.y + mTextureSize.y) / static_cast<float>(metadata.height);
+
 	// 頂点リソースにデータを書き込む(4点分)
 
 	// 左下
-	vertexData[0].position = { 0.0f, 1.0f, 0.0f, 1.0f };
-	vertexData[0].texcoord = { 0.0f, 1.0f };
+	vertexData[0].position = { left, bottom, 0.0f, 1.0f };
+	vertexData[0].texcoord = { texLeft, texBottom };
 	vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
 
 	// 左上
-	vertexData[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[1].texcoord = { 0.0f, 0.0f };
+	vertexData[1].position = { left, top, 0.0f, 1.0f };
+	vertexData[1].texcoord = { texLeft, texTop };
 	vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
 
 	// 右下
-	vertexData[2].position = { 1.0f, 1.0f, 0.0f, 1.0f };
-	vertexData[2].texcoord = { 1.0f, 1.0f };
+	vertexData[2].position = { right, bottom, 0.0f, 1.0f };
+	vertexData[2].texcoord = { texRight, texBottom };
 	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
 
 	// 右上
-	vertexData[3].position = { 1.0f, 0.0f, 0.0f, 1.0f };
-	vertexData[3].texcoord = { 1.0f, 0.0f };
+	vertexData[3].position = { right, top, 0.0f, 1.0f };
+	vertexData[3].texcoord = { texRight, texTop };
 	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
 	// インデックスリソースにデータを書き込む(6個分)
@@ -96,7 +122,7 @@ void SpriteInstance::Draw() {
 	commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResource->GetGPUVirtualAddress());
 
 	// SRVのDescriptorTableの先頭を設定
-	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
+	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(mTextureIndex));
 
 	// 描画!(DrawCall/ドローコール)
 	commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -104,8 +130,12 @@ void SpriteInstance::Draw() {
 
 // テクスチャ変更関数
 void SpriteInstance::ChangeTexture(std::string textureFilePath) {
+
 	// ファイルパスからテクスチャ番号を検索し、記録しておく
-	textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+	mTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+
+	// テクスチャサイズをイメージに合わせる関数
+	AdjustTextureSizeToImage();
 }
 
 // 頂点データ作成関数
@@ -181,4 +211,18 @@ void SpriteInstance::CreateTransformationMatrixData() {
 
 	// 2つ目の行列(world用)にも単位行列を書き込む
 	transformationMatrixData->world = MathUtils::MakeIdentity4x4();
+}
+
+// テクスチャサイズをイメージに合わせる関数
+void SpriteInstance::AdjustTextureSizeToImage() {
+
+	// テクスチャのメタデータを取得する
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetadata(mTextureIndex);
+
+	// 切り出しサイズをイメージのサイズに合わせる
+	mTextureSize.x = static_cast<float>(metadata.width);
+	mTextureSize.y = static_cast<float>(metadata.height);
+
+	// メタデータからテクスチャの幅と高さを取得してSpriteのサイズに反映させる
+	mSize = mTextureSize;
 }

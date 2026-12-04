@@ -2,6 +2,8 @@
 #include "DirectXPlatform.h"
 #include <d3d12.h>
 #include <wrl.h>
+#include <vector>
+#include <cassert>
 
 // BlendModeの種類
 enum BlendMode {
@@ -32,6 +34,14 @@ public:
 	// 共通描画設定
 	void GeneralDrawingSettings(BlendMode blendMode = kBlendModeNormal);
 
+	// テクスチャバッファのゲッター
+	ID3D12Resource* GetTextureBuffer(uint32_t index) const {
+		if (index >= mTextureBuffers.size()) {
+			return nullptr;
+		}
+		return mTextureBuffers[index].Get();
+	}
+
 private:
 	// ルートシグネチャの作成関数
 	void CreateRootSignature();
@@ -49,4 +59,7 @@ private:
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineStates[kCountOfBlendMode] = {};
+
+	// テクスチャバッファ
+	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> mTextureBuffers;
 };

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 
+// シングルトンインスタンスの初期化
 TextureManager* TextureManager::instance = nullptr;
 
 // ImGuiで0番を使用するため、1番から使用するようにする
@@ -105,11 +106,22 @@ uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath) 
 // テクスチャ番号からGPUハンドルを取得
 D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(uint32_t textureIndex) {
 
-	// 範囲外指定違反チェック
+	// 範囲外指定違反のチェック
 	assert(textureIndex < textureDatas.size());
 
 	TextureData& textureData = textureDatas[textureIndex];
 	return textureData.srvHandleGPU;
+}
+
+// メタデータを取得する関数
+const DirectX::TexMetadata& TextureManager::GetMetadata(uint32_t textureIndex) {
+
+	// 範囲外指定違反のチェック
+	assert(textureIndex < textureDatas.size());
+
+	// テクスチャデータを取得する
+	TextureData& textureData = textureDatas[textureIndex];
+	return textureData.metadata;
 }
 
 // 終了関数

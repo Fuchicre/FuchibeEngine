@@ -256,7 +256,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		SpriteInstance* sprite = new SpriteInstance();
 		// 偶数番目はuvChecker.png、奇数番目はmonsterBall.pngにする
 		std::string texturePath = (i % 2 == 0) ? "resources/plane/uvChecker.png" : "resources/sprite/monsterBall.png";
-		sprite->Initialize(spriteManager, texturePath);
+		uint32_t textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(texturePath);
+		sprite->Initialize(spriteManager, textureIndex);
 		sprite->SetPosition({ 100.0f + i * 200.0f, 100.0f });
 		sprite->SetSize({ 150.0f, 150.0f });
 		// 配列(sprites)に1体分(sprite)を追加する
@@ -588,24 +589,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	screenBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
 
 #pragma endregion
-
-	//// BlendModeの種類
-	//enum BlendMode {
-	//	// ブレンドなし
-	//	kBlendModeNone,
-	//	// 通常αブレンド(デフォルト) Src * SrcA + Dest * (1 - SrcA)
-	//	kBlendModeNormal,
-	//	// 加算ブレンド Src * SrcA + Dest * 1
-	//	kBlendModeAdd,
-	//	// 減算ブレンド Dest * 1 - Src * SrcA
-	//	kBlendModeSubtract,
-	//	// 乗算ブレンド Src * 0 + Dest * Src
-	//	kBlendModeMultiply,
-	//	// スクリーンブレンド Src * (1 - Dest) + Dest * 1
-	//	kBlendModeScreen,
-	//	// 利用してはいけない
-	//	kCountOfBlendMode
-	//};
 
 	// BlendModeの要素順に対応する BlendDesc の配列
 	D3D12_BLEND_DESC blendDescs[kCountOfBlendMode] = {
@@ -1419,197 +1402,494 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #ifdef USE_IMGUI
 		ImGui::Begin("Settings");
 
-		//===========================================
-		// ブレンドモード切り替え用UI
-		//===========================================
-
-		ImGui::Separator();
-		ImGui::Text("- Blend Mode -");
-		const char* blendModeItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
-		ImGui::Combo("Blend Mode", &currentBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
-
-		// ブレンドモードのリセットボタン
-		if (ImGui::Button("Reset Blend Mode")) {
-			currentBlendMode = kBlendModeNone;
+		// 各Sprite用のUVTransform保持配列
+		static std::vector<Transform> spriteUvTransforms(sprites.size(), { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } });
+		if (spriteUvTransforms.size() != sprites.size()) {
+			spriteUvTransforms.resize(sprites.size(), { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } });
 		}
 
-		//===========================================
-		// カメラ切り替え用UI
-		//===========================================
+		// 大まかなタブ分け(System / 3D Model / Sprite)
+		if (ImGui::BeginTabBar("SettingsTabs")) {
 
-		ImGui::Separator();
-		ImGui::Text("- Camera -");
-		ImGui::Checkbox("Use Debug Camera", &useDebugCamera);
+			//===========================================
+			// システム・カメラ・一括リセット
+			//===========================================
 
-		// デバッグカメラのリセットボタン
-		if (useDebugCamera) {
-			if (ImGui::Button("Reset Debug Camera")) {
-				debugCamera->Reset();
+			if (ImGui::BeginTabItem("System / Camera")) {
+
+				//===========================================
+				// ブレンドモード切り替え用UI
+				//===========================================
+
+				ImGui::Separator();
+				ImGui::Text("- Blend Mode -");
+				const char* blendModeItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
+				ImGui::Combo("Blend Mode", &currentBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
+
+				// ブレンドモードのリセットボタン
+				if (ImGui::Button("Reset Blend Mode")) {
+					currentBlendMode = kBlendModeNone;
+				}
+
+				//===========================================
+				// カメラ切り替え用UI
+				//===========================================
+
+				ImGui::Separator();
+				ImGui::Text("- Camera -");
+				ImGui::Checkbox("Use Debug Camera", &useDebugCamera);
+
+				// デバッグカメラのリセットボタン
+				if (useDebugCamera) {
+					if (ImGui::Button("Reset Debug Camera")) {
+						debugCamera->Reset();
+					}
+				}
+
+				// 通常カメラのリセットボタン
+				if (ImGui::Button("Reset Normal Camera")) {
+					cameraTransform = { { 1.0f, 1.0f, 1.0f },{ std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f },{ 0.0f, 23.0f, 10.0f } };
+				}
+
+				//===========================================
+				// すべての設定を一括リセット
+				//===========================================
+
+				ImGui::Separator();
+				if (ImGui::Button("Reset All Settings")) {
+
+					// ブレンドモードのリセット
+					currentBlendMode = kBlendModeNone;
+
+					// カメラのリセット
+					useDebugCamera = false;
+					debugCamera->Reset();
+					cameraTransform = { { 1.0f, 1.0f, 1.0f },{ std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f },{ 0.0f, 23.0f, 10.0f } };
+
+					// モデル選択のリセット
+					currentModelIndex = 0;
+
+					// 全モデルのTransformリセット
+					planeUvCheckerTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					planeCircleTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					axisModelTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					fenceModelTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+
+					// パーティクル関連のリセット
+					*particleManager->GetIsParticlesUpdatePtr() = false;
+					*particleManager->GetUseAccelerationFieldPtr() = false;
+					*particleManager->GetUseBillboardPtr() = true;
+					particleManager->ResetParticles();
+					emitter.transform.translate = { 0.0f, 0.0f, 0.0f };
+					emitter.frequencyTime = 0.0f;
+
+					// 全モデルのUV Transformリセット
+					planeUvCheckerUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					planeCircleUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					axisModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					fenceModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+
+					// 全モデルのマテリアルカラーリセット
+					planeModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					axisModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					fenceModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+
+					// ライトのリセット
+					directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+					directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
+					directionalLightData->intensity = 1.0f;
+
+					// すべてのSpriteのリセット
+					for (size_t i = 0; i < sprites.size(); ++i) {
+						sprites[i]->SetSize({ 150.0f, 150.0f });
+						sprites[i]->SetRotation(0.0f);
+						sprites[i]->SetPosition({ 100.0f + static_cast<float>(i) * 200.0f, 100.0f });
+						spriteUvTransforms[i] = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+						sprites[i]->SetUvTransform(MathUtils::MakeIdentity4x4());
+						sprites[i]->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+					}
+				}
+				ImGui::EndTabItem();
 			}
-		}
 
-		// 通常カメラのリセットボタン
-		if (ImGui::Button("Reset Normal Camera")) {
-			cameraTransform = { { 1.0f, 1.0f, 1.0f },{ std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f },{ 0.0f, 23.0f, 10.0f } };
-		}
+			//===========================================
+			// 3Dモデル関係
+			//===========================================
 
-		//===========================================
-		// モデルの切り替えラジオボタン
-		//===========================================
+			if (ImGui::BeginTabItem("3D Model")) {
 
-		ImGui::Separator();
-		ImGui::Text("-Select Model-");
-		ImGui::RadioButton("Plane (uvChecker.png)", &currentModelIndex, 0);
-		ImGui::RadioButton("Plane (circle.png)", &currentModelIndex, 1);
-		ImGui::RadioButton("Axis (axis.obj)", &currentModelIndex, 2);
-		ImGui::RadioButton("Fence (fence.obj)", &currentModelIndex, 3);
+				// 3Dモデル内のサブタブ分け
+				if (ImGui::BeginTabBar("ModelSubTabs")) {
 
-		// モデル選択のリセットボタン
-		if (ImGui::Button("Reset Model Selection")) {
-			currentModelIndex = 0;
-		}
+					//-------------------------------------------
+					// モデル選択 & SRT
+					//-------------------------------------------
 
-		// ラジオボタンの操作で currentModelIndex が変更された場合にポインタを再更新する
-		switch (currentModelIndex) {
-		case 0:
-			currentTransform = &planeUvCheckerTransform;
-			currentMaterialData = planeModelMaterialData;
-			currentUvTransform = &planeUvCheckerUvTransform;
-			break;
-		case 1:
-			currentTransform = &planeCircleTransform;
-			currentMaterialData = planeModelMaterialData;
-			currentUvTransform = &planeCircleUvTransform;
-			break;
-		case 2:
-			currentTransform = &axisModelTransform;
-			currentMaterialData = axisModelMaterialData;
-			currentUvTransform = &axisModelUvTransform;
-			break;
-		case 3:
-			currentTransform = &fenceModelTransform;
-			currentMaterialData = fenceModelMaterialData;
-			currentUvTransform = &fenceModelUvTransform;
-			break;
-		}
+					if (ImGui::BeginTabItem("Model & SRT")) {
 
-		//===========================================
-		// モデルのトランスフォーム操作UI
-		//===========================================
+						//===========================================
+						// モデルの切り替えラジオボタン
+						//===========================================
 
-		ImGui::Separator();
-		ImGui::Text("-Model Transform-");
+						ImGui::Separator();
+						ImGui::Text("- Select Model -");
+						ImGui::RadioButton("Plane (uvChecker.png)", &currentModelIndex, 0);
+						ImGui::RadioButton("Plane (circle.png)", &currentModelIndex, 1);
+						ImGui::RadioButton("Axis (axis.obj)", &currentModelIndex, 2);
+						ImGui::RadioButton("Fence (fence.obj)", &currentModelIndex, 3);
 
-		// 各軸の位置を操作するドラッグUI
-		ImGui::DragFloat3("Model Position", &currentTransform->translate.x, 0.1f);
+						// モデル選択のリセットボタン
+						if (ImGui::Button("Reset Model Selection")) {
+							currentModelIndex = 0;
+						}
 
-		// 各軸の回転を操作するスライダー
-		ImGui::SliderFloat3("Model Rotation", &currentTransform->rotate.x, -std::numbers::pi_v<float>, std::numbers::pi_v<float>);
+						// ラジオボタンの操作で currentModelIndex が変更された場合にポインタを再更新する
+						switch (currentModelIndex) {
+						case 0:
+							currentTransform = &planeUvCheckerTransform;
+							currentMaterialData = planeModelMaterialData;
+							currentUvTransform = &planeUvCheckerUvTransform;
+							break;
+						case 1:
+							currentTransform = &planeCircleTransform;
+							currentMaterialData = planeModelMaterialData;
+							currentUvTransform = &planeCircleUvTransform;
+							break;
+						case 2:
+							currentTransform = &axisModelTransform;
+							currentMaterialData = axisModelMaterialData;
+							currentUvTransform = &axisModelUvTransform;
+							break;
+						case 3:
+							currentTransform = &fenceModelTransform;
+							currentMaterialData = fenceModelMaterialData;
+							currentUvTransform = &fenceModelUvTransform;
+							break;
+						}
 
-		ImGui::DragFloat3("Model Scale", &currentTransform->scale.x, 0.1f);
+						//===========================================
+						// モデルのトランスフォーム操作UI
+						//===========================================
 
-		// 位置のリセットボタン
-		if (ImGui::Button("Reset Position")) {
-			currentTransform->translate = { 0.0f, 0.0f, 0.0f };
-		}
+						ImGui::Separator();
+						ImGui::Text("- Model Transform -");
 
-		// 回転のリセットボタン
-		if (ImGui::Button("Reset Rotation")) {
-			currentTransform->rotate = { 0.0f, 0.0f, 0.0f };
-		}
+						// 各軸の位置を操作するドラッグUI
+						ImGui::DragFloat3("Model Position", &currentTransform->translate.x, 0.1f);
 
-		// スケールのリセットボタン
-		if (ImGui::Button("Reset Scale")) {
-			currentTransform->scale = { 1.0f, 1.0f, 1.0f };
-		}
+						// 各軸の回転を操作するスライダー
+						ImGui::SliderFloat3("Model Rotation", &currentTransform->rotate.x, -std::numbers::pi_v<float>, std::numbers::pi_v<float>);
 
-		// パーティクル更新のON/OFFチェックボックス
-		ImGui::Checkbox("Particles Update", particleManager->GetIsParticlesUpdatePtr());
+						ImGui::DragFloat3("Model Scale", &currentTransform->scale.x, 0.1f);
 
-		// AccelerationField(風)のON/OFFチェックボックス
-		ImGui::Checkbox("Use AccelerationField", particleManager->GetUseAccelerationFieldPtr());
+						// 位置のリセットボタン
+						if (ImGui::Button("Reset Position")) {
+							currentTransform->translate = { 0.0f, 0.0f, 0.0f };
+						}
 
-		// パーティクル更新フラグのリセットボタン
-		if (ImGui::Button("Reset Particles Update")) {
-			*particleManager->GetIsParticlesUpdatePtr() = false;
-		}
+						// 回転のリセットボタン
+						if (ImGui::Button("Reset Rotation")) {
+							currentTransform->rotate = { 0.0f, 0.0f, 0.0f };
+						}
 
-		// 位置をリセットするボタン
-		if (ImGui::Button("Reset Particles")) {
-			particleManager->ResetParticles();
-		}
+						// スケールのリセットボタン
+						if (ImGui::Button("Reset Scale")) {
+							currentTransform->scale = { 1.0f, 1.0f, 1.0f };
+						}
 
-		// Emitterの位置を操作するドラッグUI
-		ImGui::DragFloat3("EmitterTranslate", &emitter.transform.translate.x, 0.01f, -100.0f, 100.0f);
+						ImGui::EndTabItem();
+					}
 
-		// Emitterの位置・時間の倍率をリセットするボタン
-		if (ImGui::Button("Reset Emitter")) {
-			emitter.transform.translate = { 0.0f, 0.0f, 0.0f };
-			emitter.frequencyTime = 0.0f;
-		}
+					//-------------------------------------------
+					// UV Transform & 色
+					//-------------------------------------------
 
-		// Particleを3個追加で生成するボタン
-		if (ImGui::Button("Add Particles")) {
-			particleManager->Emit(emitter);
-		}
+					if (ImGui::BeginTabItem("UV & Color")) {
 
-		// BillboardのON/OFFチェックボックス
-		ImGui::Checkbox("useBillboard", particleManager->GetUseBillboardPtr());
+						//===========================================
+						// SpriteのUV座標系を動かせる
+						//===========================================
 
-		//===========================================
-		// SpriteのUV座標系を動かせる
-		//===========================================
+						ImGui::Separator();
+						ImGui::Text("- UV Transform -");
+						ImGui::DragFloat2("UV Translate", &currentUvTransform->translate.x, 0.01f, -10.0f, 10.0f);
+						ImGui::DragFloat2("UV Scale", &currentUvTransform->scale.x, 0.01f, -10.0f, 10.0f);
+						ImGui::SliderAngle("UV Rotate", &currentUvTransform->rotate.z);
 
-		ImGui::Separator();
-		ImGui::Text("UV Transform");
-		ImGui::DragFloat2("UV Translate", &currentUvTransform->translate.x, 0.01f, -10.0f, 10.0f);
-		ImGui::DragFloat2("UV Scale", &currentUvTransform->scale.x, 0.01f, -10.0f, 10.0f);
-		ImGui::SliderAngle("UV Rotate", &currentUvTransform->rotate.z);
+						// UV Transformのリセットボタン
+						if (ImGui::Button("Reset UV Transform")) {
+							currentUvTransform->scale = { 1.0f, 1.0f, 1.0f };
+							currentUvTransform->rotate = { 0.0f, 0.0f, 0.0f };
+							currentUvTransform->translate = { 0.0f, 0.0f, 0.0f };
+						}
 
-		// UV Transformのリセットボタン
-		if (ImGui::Button("Reset UV Transform")) {
-			currentUvTransform->scale = { 1.0f, 1.0f, 1.0f };
-			currentUvTransform->rotate = { 0.0f, 0.0f, 0.0f };
-			currentUvTransform->translate = { 0.0f, 0.0f, 0.0f };
-		}
+						//===========================================
+						// 色編集用のImGui
+						//===========================================
 
-		//===========================================
-		// 色編集用のImGui
-		//===========================================
+						ImGui::Separator();
+						ImGui::ColorEdit4("- Color -", &currentMaterialData->color.x);
 
-		ImGui::Separator();
-		ImGui::ColorEdit4("Color", &currentMaterialData->color.x);
+						// マテリアルカラーのリセットボタン
+						if (ImGui::Button("Reset Color")) {
+							currentMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+						}
 
-		// マテリアルカラーのリセットボタン
-		if (ImGui::Button("Reset Color")) {
-			currentMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-		}
+						ImGui::EndTabItem();
+					}
 
-		//===========================================
-		// ライトの設定
-		//===========================================
+					//-------------------------------------------
+					// パーティクル
+					//-------------------------------------------
 
-		ImGui::Separator();
-		ImGui::Text("Directional Light");
+					if (ImGui::BeginTabItem("Particles")) {
 
-		// ライトの色変更
-		ImGui::ColorEdit4("Light Color", &directionalLightData->color.x);
+						ImGui::Separator();
 
-		// ライトの輝度(0.0 ~ 10.0 程度まで動かせるように設定)
-		ImGui::SliderFloat("Intensity", &directionalLightData->intensity, 0.0f, 10.0f);
+						// パーティクル更新のON/OFFチェックボックス
+						ImGui::Checkbox("Particles Update", particleManager->GetIsParticlesUpdatePtr());
 
-		// ライトの向き(-10.0 ~ 10.0 の範囲で動かす)
-		if (ImGui::SliderFloat3("Light Direction", &directionalLightData->direction.x, -10.0f, 10.0f)) {
+						// AccelerationField(風)のON/OFFチェックボックス
+						ImGui::Checkbox("Use AccelerationField", particleManager->GetUseAccelerationFieldPtr());
 
-			// 値が変わったら毎回正規化する
-			directionalLightData->direction = MathUtils::Normalize(directionalLightData->direction);
-		}
+						// パーティクル更新フラグのリセットボタン
+						if (ImGui::Button("Reset Particles Update")) {
+							*particleManager->GetIsParticlesUpdatePtr() = false;
+						}
 
-		// ライト設定全体のリセットボタン
-		if (ImGui::Button("Reset Light")) {
-			directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-			directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
-			directionalLightData->intensity = 1.0f;
+						// 位置をリセットするボタン
+						if (ImGui::Button("Reset Particles")) {
+							particleManager->ResetParticles();
+						}
+
+						// Emitterの位置を操作するドラッグUI
+						ImGui::DragFloat3("EmitterTranslate", &emitter.transform.translate.x, 0.01f, -100.0f, 100.0f);
+
+						// Emitterの位置・時間の倍率をリセットするボタン
+						if (ImGui::Button("Reset Emitter")) {
+							emitter.transform.translate = { 0.0f, 0.0f, 0.0f };
+							emitter.frequencyTime = 0.0f;
+						}
+
+						// Particleを3個追加で生成するボタン
+						if (ImGui::Button("Add Particles")) {
+							particleManager->Emit(emitter);
+						}
+
+						// BillboardのON/OFFチェックボックス
+						ImGui::Checkbox("useBillboard", particleManager->GetUseBillboardPtr());
+
+						ImGui::EndTabItem();
+					}
+
+					//-------------------------------------------
+					// ライト
+					//-------------------------------------------
+
+					if (ImGui::BeginTabItem("Light")) {
+
+						//===========================================
+						// ライトの設定
+						//===========================================
+
+						ImGui::Separator();
+						ImGui::Text("- Directional Light -");
+
+						// ライトの色変更
+						ImGui::ColorEdit4("Light Color", &directionalLightData->color.x);
+
+						// ライトの輝度(0.0 ~ 10.0 程度まで動かせるように設定)
+						ImGui::SliderFloat("Intensity", &directionalLightData->intensity, 0.0f, 10.0f);
+
+						// ライトの向き(-10.0 ~ 10.0 の範囲で動かす)
+						if (ImGui::SliderFloat3("Light Direction", &directionalLightData->direction.x, -10.0f, 10.0f)) {
+
+							// 値が変わったら毎回正規化する
+							directionalLightData->direction = MathUtils::Normalize(directionalLightData->direction);
+						}
+
+						// ライト設定全体のリセットボタン
+						if (ImGui::Button("Reset Light")) {
+							directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+							directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
+							directionalLightData->intensity = 1.0f;
+						}
+
+						ImGui::EndTabItem();
+					}
+
+					ImGui::EndTabBar();
+				}
+
+				ImGui::EndTabItem();
+			}
+
+			//===========================================
+			// Sprite関係
+			//===========================================
+
+			if (ImGui::BeginTabItem("Sprite")) {
+
+				//===========================================
+				// Spriteのトランスフォーム操作UI
+				//===========================================
+
+				ImGui::Separator();
+				ImGui::Text("- Sprite Transform -");
+
+				if (!sprites.empty()) {
+
+					// 操作対象のSpriteインデックス
+					static int selectedSpriteIndex = 0;
+					if (selectedSpriteIndex >= static_cast<int>(sprites.size())) {
+						selectedSpriteIndex = 0;
+					}
+					ImGui::SliderInt("Select Sprite", &selectedSpriteIndex, 0, static_cast<int>(sprites.size()) - 1);
+
+					SpriteInstance* selectedSprite = sprites[selectedSpriteIndex];
+
+					// Sprite内のサブタブ分け
+					if (ImGui::BeginTabBar("SpriteSubTabs")) {
+
+						//-------------------------------------------
+						// SRT
+						//-------------------------------------------
+
+						if (ImGui::BeginTabItem("Transform (SRT)")) {
+
+							// スケール操作
+							Vector2 spriteSize = selectedSprite->GetSize();
+							if (ImGui::DragFloat2("Sprite Scale", &spriteSize.x, 1.0f)) {
+								selectedSprite->SetSize(spriteSize);
+							}
+
+							if (ImGui::Button("Reset Sprite Scale")) {
+								selectedSprite->SetSize({ 150.0f, 150.0f });
+							}
+
+							// 回転操作
+							float spriteRotation = selectedSprite->GetRotation();
+							if (ImGui::SliderAngle("Sprite Rotation", &spriteRotation)) {
+								selectedSprite->SetRotation(spriteRotation);
+							}
+
+							if (ImGui::Button("Reset Sprite Rotation")) {
+								selectedSprite->SetRotation(0.0f);
+							}
+
+							// 座標(平行移動)操作
+							Vector2 spritePosition = selectedSprite->GetPosition();
+							if (ImGui::DragFloat2("Sprite Position", &spritePosition.x, 1.0f)) {
+								selectedSprite->SetPosition(spritePosition);
+							}
+
+							if (ImGui::Button("Reset Sprite Position")) {
+								selectedSprite->SetPosition({ 100.0f + selectedSpriteIndex * 200.0f, 100.0f });
+							}
+
+							ImGui::EndTabItem();
+						}
+
+						//-------------------------------------------
+						// UV Transform
+						//-------------------------------------------
+
+						if (ImGui::BeginTabItem("UV Transform")) {
+
+							// SpriteのUV座標系操作
+							ImGui::Separator();
+							ImGui::Text("- Sprite UV Transform -");
+							Transform& currentSpriteUvTransform = spriteUvTransforms[selectedSpriteIndex];
+							bool isSpriteUvChanged = false;
+							isSpriteUvChanged |= ImGui::DragFloat2("Sprite UV Translate", &currentSpriteUvTransform.translate.x, 0.01f, -10.0f, 10.0f);
+							isSpriteUvChanged |= ImGui::DragFloat2("Sprite UV Scale", &currentSpriteUvTransform.scale.x, 0.01f, -10.0f, 10.0f);
+							isSpriteUvChanged |= ImGui::SliderAngle("Sprite UV Rotate", &currentSpriteUvTransform.rotate.z);
+
+							if (isSpriteUvChanged) {
+								Matrix4x4 spriteUvMatrix = MathUtils::MakeScaleMatrix(currentSpriteUvTransform.scale);
+								spriteUvMatrix = MathUtils::Multiply(spriteUvMatrix, MathUtils::MakeRotateZMatrix(currentSpriteUvTransform.rotate.z));
+								spriteUvMatrix = MathUtils::Multiply(spriteUvMatrix, MathUtils::MakeTranslateMatrix(currentSpriteUvTransform.translate));
+								selectedSprite->SetUvTransform(spriteUvMatrix);
+							}
+
+							// SpriteのUV Transformリセットボタン
+							if (ImGui::Button("Reset Sprite UV Transform")) {
+								currentSpriteUvTransform.scale = { 1.0f, 1.0f, 1.0f };
+								currentSpriteUvTransform.rotate = { 0.0f, 0.0f, 0.0f };
+								currentSpriteUvTransform.translate = { 0.0f, 0.0f, 0.0f };
+								selectedSprite->SetUvTransform(MathUtils::MakeIdentity4x4());
+							}
+
+							ImGui::EndTabItem();
+						}
+
+						//-------------------------------------------
+						// Color
+						//-------------------------------------------
+
+						if (ImGui::BeginTabItem("Color")) {
+
+							// Spriteの色編集用UI
+							ImGui::Separator();
+							Vector4 spriteColor = selectedSprite->GetColor();
+							if (ImGui::ColorEdit4("Sprite Color", &spriteColor.x)) {
+								selectedSprite->SetColor(spriteColor);
+							}
+
+							// Spriteのカラーリセットボタン
+							if (ImGui::Button("Reset Sprite Color")) {
+								selectedSprite->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+							}
+
+							ImGui::EndTabItem();
+						}
+
+						//-------------------------------------------
+						// Sprite一括リセット
+						//-------------------------------------------
+
+						if (ImGui::BeginTabItem("Sprite Reset")) {
+
+							ImGui::Separator();
+
+							// 選択中のSpriteのSRT・UV・色・ライトをまとめてリセット
+							if (ImGui::Button("Reset Selected Sprite")) {
+								selectedSprite->SetSize({ 150.0f, 150.0f });
+								selectedSprite->SetRotation(0.0f);
+								selectedSprite->SetPosition({ 100.0f + selectedSpriteIndex * 200.0f, 100.0f });
+								spriteUvTransforms[selectedSpriteIndex] = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+								selectedSprite->SetUvTransform(MathUtils::MakeIdentity4x4());
+								selectedSprite->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+							}
+
+							// すべてのSpriteのSRT・UV・色・ライトを初期状態にリセット
+							if (ImGui::Button("Reset All Sprites")) {
+								for (size_t i = 0; i < sprites.size(); ++i) {
+									sprites[i]->SetSize({ 150.0f, 150.0f });
+									sprites[i]->SetRotation(0.0f);
+									sprites[i]->SetPosition({ 100.0f + static_cast<float>(i) * 200.0f, 100.0f });
+									spriteUvTransforms[i] = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+									sprites[i]->SetUvTransform(MathUtils::MakeIdentity4x4());
+									sprites[i]->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+								}
+							}
+
+							// Reset All Settings内からもリセットできるようラムダに保持
+							if (ImGui::IsItemHovered()) {
+								// ホバー判定のみ(処理なし)
+							}
+
+							ImGui::EndTabItem();
+						}
+
+						ImGui::EndTabBar();
+					}
+				}
+
+				ImGui::EndTabItem();
+			}
+
+			ImGui::EndTabBar();
 		}
 
 		ImGui::End();

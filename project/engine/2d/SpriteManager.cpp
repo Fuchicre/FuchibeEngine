@@ -26,7 +26,8 @@ void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
 void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 
 	// 範囲外アクセス防止
-	assert(static_cast<size_t>(blendMode) < kCountOfBlendMode);
+	size_t blendIndex = static_cast<size_t>(blendMode);
+	assert(blendIndex < kCountOfBlendMode);
 
 	// コマンドリストの取得
 	ID3D12GraphicsCommandList* commandList = mDXPlatform->GetCommandList();
@@ -35,11 +36,10 @@ void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
 
 	// グラフィックスパイプラインステートをセットするコマンド
-	commandList->SetPipelineState(graphicsPipelineStates[blendMode].Get());
+	commandList->SetPipelineState(graphicsPipelineStates[blendIndex].Get());
 
 	// プリミティブトポロジーをセットするコマンド
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
 }
 
 // ルートシグネチャの作成関数
@@ -256,8 +256,8 @@ void SpriteManager::CreateGraphicsPipelineState() {
 
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 
-	// 画面(時計回り)を表示しない
-	rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
+	// カリングしない(裏面も表示させる)
+	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
 
 	// 三角形の内側を塗りつぶす
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
