@@ -38,6 +38,7 @@
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
 #endif
+#include <CameraData.h>
 #pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
@@ -1139,11 +1140,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region plane.objモデル
 
 	TextureManager::GetInstance()->LoadTexture(planeModelData.material.textureFilePath);
-	//DirectX::ScratchImage planeModelMipImages = DirectXPlatform::LoadTexture(planeModelData.material.textureFilePath);
-	//const DirectX::TexMetadata& planeModelMetadata = planeModelMipImages.GetMetadata();
-
-	//// リソース作成
-	//Microsoft::WRL::ComPtr<ID3D12Resource> planeModelTextureResource = dxPlatform->CreateTextureResource(planeModelMetadata);
 
 #pragma endregion
 
@@ -1154,11 +1150,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region uvChecker.png
 
 	TextureManager::GetInstance()->LoadTexture("resources/plane/uvChecker.png");
-	//DirectX::ScratchImage uvCheckerMipImages = DirectXPlatform::LoadTexture("resources/plane/uvChecker.png");
-	//const DirectX::TexMetadata& uvCheckerMetadata = uvCheckerMipImages.GetMetadata();
-
-	//// リソース作成
-	//Microsoft::WRL::ComPtr<ID3D12Resource> uvCheckerTextureResource = dxPlatform->CreateTextureResource(uvCheckerMetadata);
 
 #pragma endregion
 
@@ -1169,11 +1160,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region axis.objモデル
 
 	TextureManager::GetInstance()->LoadTexture(axisModelData.material.textureFilePath);
-	//DirectX::ScratchImage axisModelMipImages = DirectXPlatform::LoadTexture(axisModelData.material.textureFilePath);
-	//const DirectX::TexMetadata& axisModelMetadata = axisModelMipImages.GetMetadata();
-
-	//// リソース作成
-	//Microsoft::WRL::ComPtr<ID3D12Resource> axisModelTextureResource = dxPlatform->CreateTextureResource(axisModelMetadata);
 
 #pragma endregion
 
@@ -1184,11 +1170,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #pragma region fence.objモデル
 
 	TextureManager::GetInstance()->LoadTexture(fenceModelData.material.textureFilePath);
-	//DirectX::ScratchImage fenceModelMipImages = DirectXPlatform::LoadTexture(fenceModelData.material.textureFilePath);
-	//const DirectX::TexMetadata& fenceModelMetadata = fenceModelMipImages.GetMetadata();
-
-	//// リソース作成
-	//Microsoft::WRL::ComPtr<ID3D12Resource> fenceModelTextureResource = dxPlatform->CreateTextureResource(fenceModelMetadata);
 
 #pragma endregion
 
@@ -1555,12 +1536,21 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					axisModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 					fenceModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 
-					// 全モデルのマテリアルカラーリセット
+					// 全モデルのマテリアルカラー・光沢度・鏡面反射モデルリセット
 					planeModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					planeModelMaterialData->shininess = 30.0f;
+					planeModelMaterialData->specularType = 0;
+
 					axisModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					axisModelMaterialData->shininess = 30.0f;
+					axisModelMaterialData->specularType = 0;
+
 					fenceModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					fenceModelMaterialData->shininess = 30.0f;
+					fenceModelMaterialData->specularType = 0;
 
 					// ライトのリセット
+					lightDirectionInput = { 0.0f, -1.0f, 0.0f };
 					directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 					directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
 					directionalLightData->intensity = 1.0f;
@@ -1758,30 +1748,30 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						// ライトの設定
 						//===========================================
 		// マテリアルカラーのリセットボタン
-		if (ImGui::Button("Reset Color")) {
-			currentMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-		}
+						if (ImGui::Button("Reset Color")) {
+							currentMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+						}
 
-		// 光沢度(shininess)の調整スライダー
-		ImGui::DragFloat("Shininess", &currentMaterialData->shininess, 0.5f, 1.0f, 200.0f);
+						// 光沢度(shininess)の調整スライダー
+						ImGui::DragFloat("Shininess", &currentMaterialData->shininess, 0.5f, 1.0f, 200.0f);
 
-		// 光沢度(shininess)のリセットボタン
-		if (ImGui::Button("Reset Shininess")) {
-			currentMaterialData->shininess = 30.0f;
-		}
+						// 光沢度(shininess)のリセットボタン
+						if (ImGui::Button("Reset Shininess")) {
+							currentMaterialData->shininess = 30.0f;
+						}
 
-		// 鏡面反射モデルの切り替えコンボボックス
-		const char* specularTypeItems[] = { "None", "Phong", "Blinn-Phong" };
-		ImGui::Combo("Specular Type", &currentMaterialData->specularType, specularTypeItems, IM_ARRAYSIZE(specularTypeItems));
+						// 鏡面反射モデルの切り替えコンボボックス
+						const char* specularTypeItems[] = { "None", "Phong", "Blinn-Phong" };
+						ImGui::Combo("Specular Type", &currentMaterialData->specularType, specularTypeItems, IM_ARRAYSIZE(specularTypeItems));
 
-		// 鏡面反射モデルのリセットボタン
-		if (ImGui::Button("Reset Specular Type")) {
-			currentMaterialData->specularType = 0;
-		}
+						// 鏡面反射モデルのリセットボタン
+						if (ImGui::Button("Reset Specular Type")) {
+							currentMaterialData->specularType = 0;
+						}
 
-		//===========================================
-		// ライトの設定
-		//===========================================
+						//===========================================
+						// ライトの設定
+						//===========================================
 
 						ImGui::Separator();
 						ImGui::Text("- Directional Light -");
@@ -1792,22 +1782,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						// ライトの輝度(0.0 ~ 10.0 程度まで動かせるように設定)
 						ImGui::SliderFloat("Intensity", &directionalLightData->intensity, 0.0f, 10.0f);
 
-		// ライトの向き(-10.0 ~ 10.0 の範囲で動かす)
-		if (ImGui::SliderFloat3("Light Direction", &lightDirectionInput.x, -10.0f, 10.0f)) {
-			// ゼロベクトルでのゼロ除算を防ぎつつ、値が変わったら毎回正規化する
-			float lengthSquared = lightDirectionInput.x * lightDirectionInput.x + lightDirectionInput.y * lightDirectionInput.y + lightDirectionInput.z * lightDirectionInput.z;
-			if (lengthSquared > 0.000001f) {
-				directionalLightData->direction = MathUtils::Normalize(lightDirectionInput);
-			}
-		}
+						// ライトの向き(-10.0 ~ 10.0 の範囲で動かす)
+						if (ImGui::SliderFloat3("Light Direction", &lightDirectionInput.x, -10.0f, 10.0f)) {
+							// ゼロベクトルでのゼロ除算を防ぎつつ、値が変わったら毎回正規化する
+							float lengthSquared = lightDirectionInput.x * lightDirectionInput.x + lightDirectionInput.y * lightDirectionInput.y + lightDirectionInput.z * lightDirectionInput.z;
+							if (lengthSquared > 0.000001f) {
+								directionalLightData->direction = MathUtils::Normalize(lightDirectionInput);
+							}
+						}
 
-		// ライト設定全体のリセットボタン
-		if (ImGui::Button("Reset Light")) {
-			lightDirectionInput = { 0.0f, -1.0f, 0.0f };
-			directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-			directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
-			directionalLightData->intensity = 1.0f;
-		}
+						// ライト設定全体のリセットボタン
+						if (ImGui::Button("Reset Light")) {
+							lightDirectionInput = { 0.0f, -1.0f, 0.0f };
+							directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+							directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
+							directionalLightData->intensity = 1.0f;
+						}
 
 						ImGui::EndTabItem();
 					}
