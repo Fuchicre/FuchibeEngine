@@ -108,6 +108,25 @@ struct Transform {
 	Vector3 translate;
 };
 
+// 頂点データ
+struct VertexData {
+	Vector4 position;
+	Vector2 texcoord;
+	Vector3 normal;
+};
+
+// マテリアル
+struct Material {
+	Vector4 color;
+	int32_t enableLighting;
+	float padding[3];
+	Matrix4x4 uvTransform;
+	// 光沢度
+	float shininess;
+	// 鏡面反射タイプ(0: None, 1: Phong, 2: Blinn-Phong)
+	int32_t specularType;
+};
+
 // UVTransform用の変数
 inline Transform uvTransformSprite{
 	{ 1.0f, 1.0f, 1.0f },
@@ -119,6 +138,35 @@ inline Transform uvTransformSprite{
 struct TransformationMatrix {
 	Matrix4x4 wvp;
 	Matrix4x4 world;
+};
+
+// 平行光源
+struct DirectionalLight {
+	// ライトの色
+	Vector4 color;
+	// ライトの向き
+	Vector3 direction;
+	// 輝度(明るさ)
+	float intensity;
+};
+
+// マテリアルデータ
+struct MaterialData {
+	std::string textureFilePath;
+};
+
+// モデルデータ
+struct ModelData {
+	std::vector<VertexData> vertices;
+	MaterialData material;
+};
+
+struct Camera {
+	Vector3 pos;
+};
+
+struct CameraForGPU {
+	Vector3 worldPosition;
 };
 
 class MathUtils {
@@ -159,6 +207,9 @@ public:
 
 	// 単位行列の作成
 	static Matrix4x4 MakeIdentity4x4();
+
+	// 転置行列の作成関数
+	static Matrix4x4 Transpose(const Matrix4x4& m);
 
 	// 座標変換行列
 	static Vector3 TransformMatrix(const Vector3& vector, const Matrix4x4& matrix);
