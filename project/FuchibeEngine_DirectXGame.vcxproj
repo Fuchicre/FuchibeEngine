@@ -155,6 +155,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClCompile Include="engine\2d\TextureManager.cpp" />
     <ClCompile Include="engine\3d\CameraData.cpp" />
+    <ClCompile Include="engine\3d\MeshInstance.cpp" />
+    <ClCompile Include="engine\3d\MeshManager.cpp" />
     <ClCompile Include="engine\audio\Audio.cpp" />
     <ClCompile Include="engine\base\D3DResourceLeakChecker.cpp" />
     <ClCompile Include="engine\3d\DebugCamera.cpp" />
@@ -243,6 +245,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\3d\DirectionalLight.h" />
     <ClInclude Include="engine\3d\Material.h" />
     <ClInclude Include="engine\3d\MaterialData.h" />
+    <ClInclude Include="engine\3d\MeshInstance.h" />
+    <ClInclude Include="engine\3d\MeshManager.h" />
     <ClInclude Include="engine\3d\ModelData.h" />
     <ClInclude Include="engine\3d\VertexData.h" />
     <ClInclude Include="engine\audio\Audio.h" />

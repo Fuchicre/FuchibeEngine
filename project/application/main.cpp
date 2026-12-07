@@ -34,11 +34,13 @@
 #include <random>
 #include <memory>
 #include <numbers>
+#include "CameraData.h"
+#include "MeshManager.h"
+#include "MeshInstance.h"
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
 #endif
-#include <CameraData.h>
 #pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
@@ -244,6 +246,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	ID3D12Device* device = dxPlatform->GetDevice();
 	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
+
+	MeshManager* meshManager = nullptr;
+
+	// メッシュマネージャーの初期化
+	meshManager = new MeshManager();
+	meshManager->Initilize(dxPlatform);
+
+	// メッシュインスタンスの初期化
+	MeshInstance* meshInstance = nullptr;
+	meshInstance->Initilize();
 
 	// テクスチャマネージャーの初期化
 	TextureManager::GetInstance()->Initialize(dxPlatform);
@@ -489,247 +501,247 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma endregion
 
-	//============================
-	// BlendStateの設定
-	//============================
-
-#pragma region BlendStateの設定
-
-	//==============
-	// ブレンドなし
-	//==============
-
-#pragma region ブレンドなし
-
-	D3D12_BLEND_DESC noneBlendDesc{};
-
-	// 全ての色要素を書きこむ
-	noneBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-
-#pragma endregion
-
-	//==============
-	// 通常ブレンド
-	//==============
-
-#pragma region 通常ブレンド
-
-	D3D12_BLEND_DESC normalBlendDesc{};
-
-	// 全ての色要素を書きこむ
-	normalBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-	normalBlendDesc.RenderTarget[0].BlendEnable = true;
-	normalBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-	normalBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-	normalBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-	normalBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	normalBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	normalBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-
-#pragma endregion
-
-	//==============
-	// 加算ブレンド
-	//==============
-
-#pragma region 加算ブレンド
-
-	D3D12_BLEND_DESC addBlendDesc{};
-
-	// 全ての色要素を書きこむ
-	addBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-	addBlendDesc.RenderTarget[0].BlendEnable = true;
-	addBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-	addBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-	addBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-	addBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	addBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	addBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-
-#pragma endregion
-
-	//==============
-	// 減算ブレンド
-	//==============
-
-#pragma region 減算ブレンド
-
-	D3D12_BLEND_DESC subtractBlendDesc{};
-
-	// 全ての色要素を書きこむ
-	subtractBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-	subtractBlendDesc.RenderTarget[0].BlendEnable = true;
-	subtractBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-	subtractBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
-	subtractBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-	subtractBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	subtractBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	subtractBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-
-#pragma endregion
-
-	//================
-	// 乗算ブレンド
-	//================
-
-#pragma region 乗算ブレンド
-
-	D3D12_BLEND_DESC multiplyBlendDesc{};
-
-	// 全ての色要素を書きこむ
-	multiplyBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-	multiplyBlendDesc.RenderTarget[0].BlendEnable = true;
-	multiplyBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
-	multiplyBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-	multiplyBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_SRC_COLOR;
-	multiplyBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	multiplyBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	multiplyBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-
-#pragma endregion
-
-	//==================
-	// スクリーンブレンド
-	//==================
-
-#pragma region スクリーンブレンド
-
-	D3D12_BLEND_DESC screenBlendDesc{};
-
-	// 全ての色要素を書きこむ
-	screenBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-	screenBlendDesc.RenderTarget[0].BlendEnable = true;
-	screenBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-	screenBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-	screenBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-	screenBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
-	screenBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	screenBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
-
-#pragma endregion
-
-	// BlendModeの要素順に対応する BlendDesc の配列
-	D3D12_BLEND_DESC blendDescs[kCountOfBlendMode] = {
-		// kBlendModeNone
-		noneBlendDesc,
-		// kBlendModeNormal
-		normalBlendDesc,
-		// kBlendModeAdd
-		addBlendDesc,
-		// kBlendModeSubtract
-		subtractBlendDesc,
-		// kBlendModeMultiply
-		multiplyBlendDesc,
-		// kBlendModeScreen
-		screenBlendDesc
-	};
-
-	// 現在選択中のブレンドモード(初期値はブレンドなし: kBlendModeNone)
-	static int currentBlendMode = kBlendModeNone;
-
-#pragma endregion
-
-	//========================
-	// RasterizerStateの設定
-	//========================
-
-#pragma region RasterizerStateの設定
-
-	D3D12_RASTERIZER_DESC rasterizerDesc{};
-
-	// 画面(時計回り)を表示しない
-	rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
-
-	// 三角形の内側を塗りつぶす
-	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
-
-#pragma endregion
-
-	//===========================
-	// シェーダーをコンパイルする
-	//===========================
-
-#pragma region シェーダーをコンパイルする
-
-	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxPlatform->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
-	assert(vertexShaderBlob != nullptr);
-
-	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxPlatform->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
-	assert(pixelShaderBlob != nullptr);
-
-#pragma endregion
-
-	//==========================
-	// DepthStencilStateの設定
-	//==========================
-
-#pragma region DepthStencilStateの設定
-
-	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
-
-	// Depthの機能を有効化する
-	depthStencilDesc.DepthEnable = true;
-
-	// Depthの書き込みを無効化する。つまり、描画はされるが奥行きバッファには書き込まれない
-	depthStencilDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-
-	// 比較関数はLessEqual。つまり、近ければ描画される
-	depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-
-#pragma endregion
-
-	//=============
-	// PSOの生成
-	//=============
-
-#pragma region PSOの生成
-
-	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPilelineStateDesc{};
-
-	// RootSignature
-	graphicsPilelineStateDesc.pRootSignature = rootSignature.Get();
-
-	// InputLayout
-	graphicsPilelineStateDesc.InputLayout = inputLayoutDesc;
-
-	// VertexShader
-	graphicsPilelineStateDesc.VS = { vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize() };
-
-	// PixelShader
-	graphicsPilelineStateDesc.PS = { pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize() };
-
-	// RasterizerState
-	graphicsPilelineStateDesc.RasterizerState = rasterizerDesc;
-
-	// DepthStencilの設定
-	graphicsPilelineStateDesc.DepthStencilState = depthStencilDesc;
-	graphicsPilelineStateDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
-
-	// 書き込むRTVの情報
-	graphicsPilelineStateDesc.NumRenderTargets = 1;
-	graphicsPilelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-
-	// 利用するト゚ポロジ(形状)のタイプを三角形にする
-	graphicsPilelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-
-	// どのように画面に色を打ち込むを設定する。今回は何も特殊なことをしないので、デフォルトのままにする
-	graphicsPilelineStateDesc.SampleDesc.Count = 1;
-	graphicsPilelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
-
-	// 全ブレンドモードに対応するPSOを作成・保持する配列
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineStates[kCountOfBlendMode] = {};
-
-	for (size_t i = 0; i < kCountOfBlendMode; i++) {
-
-		// 各ブレンドモードを設定
-		graphicsPilelineStateDesc.BlendState = blendDescs[i];
-
-		// 実際に生成する
-		hr = device->CreateGraphicsPipelineState(&graphicsPilelineStateDesc, IID_PPV_ARGS(&graphicsPipelineStates[i]));
-		assert(SUCCEEDED(hr));
-	}
-
-#pragma endregion
+//	//============================
+//	// BlendStateの設定
+//	//============================
+//
+//#pragma region BlendStateの設定
+//
+//	//==============
+//	// ブレンドなし
+//	//==============
+//
+//#pragma region ブレンドなし
+//
+//	D3D12_BLEND_DESC noneBlendDesc{};
+//
+//	// 全ての色要素を書きこむ
+//	noneBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//
+//#pragma endregion
+//
+//	//==============
+//	// 通常ブレンド
+//	//==============
+//
+//#pragma region 通常ブレンド
+//
+//	D3D12_BLEND_DESC normalBlendDesc{};
+//
+//	// 全ての色要素を書きこむ
+//	normalBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//	normalBlendDesc.RenderTarget[0].BlendEnable = true;
+//	normalBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+//	normalBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//	normalBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+//	normalBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+//	normalBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+//	normalBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+//
+//#pragma endregion
+//
+//	//==============
+//	// 加算ブレンド
+//	//==============
+//
+//#pragma region 加算ブレンド
+//
+//	D3D12_BLEND_DESC addBlendDesc{};
+//
+//	// 全ての色要素を書きこむ
+//	addBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//	addBlendDesc.RenderTarget[0].BlendEnable = true;
+//	addBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+//	addBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//	addBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+//	addBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+//	addBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+//	addBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+//
+//#pragma endregion
+//
+//	//==============
+//	// 減算ブレンド
+//	//==============
+//
+//#pragma region 減算ブレンド
+//
+//	D3D12_BLEND_DESC subtractBlendDesc{};
+//
+//	// 全ての色要素を書きこむ
+//	subtractBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//	subtractBlendDesc.RenderTarget[0].BlendEnable = true;
+//	subtractBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
+//	subtractBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
+//	subtractBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+//	subtractBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+//	subtractBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+//	subtractBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+//
+//#pragma endregion
+//
+//	//================
+//	// 乗算ブレンド
+//	//================
+//
+//#pragma region 乗算ブレンド
+//
+//	D3D12_BLEND_DESC multiplyBlendDesc{};
+//
+//	// 全ての色要素を書きこむ
+//	multiplyBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//	multiplyBlendDesc.RenderTarget[0].BlendEnable = true;
+//	multiplyBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
+//	multiplyBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//	multiplyBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_SRC_COLOR;
+//	multiplyBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+//	multiplyBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+//	multiplyBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+//
+//#pragma endregion
+//
+//	//==================
+//	// スクリーンブレンド
+//	//==================
+//
+//#pragma region スクリーンブレンド
+//
+//	D3D12_BLEND_DESC screenBlendDesc{};
+//
+//	// 全ての色要素を書きこむ
+//	screenBlendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+//	screenBlendDesc.RenderTarget[0].BlendEnable = true;
+//	screenBlendDesc.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+//	screenBlendDesc.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
+//	screenBlendDesc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
+//	screenBlendDesc.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+//	screenBlendDesc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
+//	screenBlendDesc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
+//
+//#pragma endregion
+//
+//	// BlendModeの要素順に対応する BlendDesc の配列
+//	D3D12_BLEND_DESC blendDescs[kCountOfBlendMode] = {
+//		// kBlendModeNone
+//		noneBlendDesc,
+//		// kBlendModeNormal
+//		normalBlendDesc,
+//		// kBlendModeAdd
+//		addBlendDesc,
+//		// kBlendModeSubtract
+//		subtractBlendDesc,
+//		// kBlendModeMultiply
+//		multiplyBlendDesc,
+//		// kBlendModeScreen
+//		screenBlendDesc
+//	};
+//
+//	// 現在選択中のブレンドモード(初期値はブレンドなし: kBlendModeNone)
+//	static int currentBlendMode = kBlendModeNone;
+//
+//#pragma endregion
+//
+//	//========================
+//	// RasterizerStateの設定
+//	//========================
+//
+//#pragma region RasterizerStateの設定
+//
+//	D3D12_RASTERIZER_DESC rasterizerDesc{};
+//
+//	// 画面(時計回り)を表示しない
+//	rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
+//
+//	// 三角形の内側を塗りつぶす
+//	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+//
+//#pragma endregion
+//
+//	//===========================
+//	// シェーダーをコンパイルする
+//	//===========================
+//
+//#pragma region シェーダーをコンパイルする
+//
+//	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxPlatform->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
+//	assert(vertexShaderBlob != nullptr);
+//
+//	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxPlatform->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
+//	assert(pixelShaderBlob != nullptr);
+//
+//#pragma endregion
+//
+//	//==========================
+//	// DepthStencilStateの設定
+//	//==========================
+//
+//#pragma region DepthStencilStateの設定
+//
+//	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
+//
+//	// Depthの機能を有効化する
+//	depthStencilDesc.DepthEnable = true;
+//
+//	// Depthの書き込みを無効化する。つまり、描画はされるが奥行きバッファには書き込まれない
+//	depthStencilDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+//
+//	// 比較関数はLessEqual。つまり、近ければ描画される
+//	depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+//
+//#pragma endregion
+//
+//	//=============
+//	// PSOの生成
+//	//=============
+//
+//#pragma region PSOの生成
+//
+//	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPilelineStateDesc{};
+//
+//	// RootSignature
+//	graphicsPilelineStateDesc.pRootSignature = rootSignature.Get();
+//
+//	// InputLayout
+//	graphicsPilelineStateDesc.InputLayout = inputLayoutDesc;
+//
+//	// VertexShader
+//	graphicsPilelineStateDesc.VS = { vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize() };
+//
+//	// PixelShader
+//	graphicsPilelineStateDesc.PS = { pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize() };
+//
+//	// RasterizerState
+//	graphicsPilelineStateDesc.RasterizerState = rasterizerDesc;
+//
+//	// DepthStencilの設定
+//	graphicsPilelineStateDesc.DepthStencilState = depthStencilDesc;
+//	graphicsPilelineStateDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+//
+//	// 書き込むRTVの情報
+//	graphicsPilelineStateDesc.NumRenderTargets = 1;
+//	graphicsPilelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+//
+//	// 利用するト゚ポロジ(形状)のタイプを三角形にする
+//	graphicsPilelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+//
+//	// どのように画面に色を打ち込むを設定する。今回は何も特殊なことをしないので、デフォルトのままにする
+//	graphicsPilelineStateDesc.SampleDesc.Count = 1;
+//	graphicsPilelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+//
+//	// 全ブレンドモードに対応するPSOを作成・保持する配列
+//	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineStates[kCountOfBlendMode] = {};
+//
+//	for (size_t i = 0; i < kCountOfBlendMode; i++) {
+//
+//		// 各ブレンドモードを設定
+//		graphicsPilelineStateDesc.BlendState = blendDescs[i];
+//
+//		// 実際に生成する
+//		hr = device->CreateGraphicsPipelineState(&graphicsPilelineStateDesc, IID_PPV_ARGS(&graphicsPipelineStates[i]));
+//		assert(SUCCEEDED(hr));
+//	}
+//
+//#pragma endregion
 
 	//===================================
 	// オーディオシステムの初期化と読み込み
@@ -1468,15 +1480,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				// ブレンドモード切り替え用UI
 				//===========================================
 
-				ImGui::Separator();
-				ImGui::Text("- Blend Mode -");
-				const char* blendModeItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
-				ImGui::Combo("Blend Mode", &currentBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
+				//ImGui::Separator();
+				//ImGui::Text("- Blend Mode -");
+				//const char* blendModeItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
+				//ImGui::Combo("Blend Mode", &currentBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
 
-				// ブレンドモードのリセットボタン
-				if (ImGui::Button("Reset Blend Mode")) {
-					currentBlendMode = kBlendModeNone;
-				}
+				//// ブレンドモードのリセットボタン
+				//if (ImGui::Button("Reset Blend Mode")) {
+				//	currentBlendMode = kBlendModeNone;
+				//}
 
 				//===========================================
 				// カメラ切り替え用UI
@@ -1506,7 +1518,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				if (ImGui::Button("Reset All Settings")) {
 
 					// ブレンドモードのリセット
-					currentBlendMode = kBlendModeNone;
+					/*currentBlendMode = kBlendModeNone;*/
 
 					// カメラのリセット
 					useDebugCamera = false;
@@ -2102,18 +2114,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		// 描画前処理
 		dxPlatform->PreDraw();
 
-		// RootSignatureを設定する。PSOにも設定しているが、別途設定が必要
-		commandList->SetGraphicsRootSignature(rootSignature.Get());
+		//// RootSignatureを設定する。PSOにも設定しているが、別途設定が必要
+		//commandList->SetGraphicsRootSignature(rootSignature.Get());
 
-		// PSOを設定する
-		commandList->SetPipelineState(graphicsPipelineStates[currentBlendMode].Get());
+		//// PSOを設定する
+		//commandList->SetPipelineState(graphicsPipelineStates[currentBlendMode].Get());
 
-		// トポロジ(形状)を設定する。PSOに設定しているものとはまた別。同じものを設定すると考えておくといい
-		commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		//// トポロジ(形状)を設定する。PSOに設定しているものとはまた別。同じものを設定すると考えておくといい
+		//commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		
+		// 3Dオブジェクトの描画準備(3Dオブジェクトの描画に共通のグラフィックスコマンドを積む)
+		meshManager->GeneralDrawingSettings();
 
 		//==========================================
 		// モデル(3D)の描画設定(モデル切り替えも対応)
 		//==========================================
+
 
 		// instancing用のDataを読むためにStructuredBufferのSRVを設定する
 		if (currentModelIndex == 0 || currentModelIndex == 1) {
@@ -2224,6 +2240,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	// TextureManagerの解放処理
 	TextureManager::GetInstance()->Finalize();
+
+	// MeshInstanceの解放処理
+	delete meshInstance;
+	meshInstance = nullptr;
+
+	// MeshManagerの解放処理
+	delete meshManager;
+	meshManager = nullptr;
 
 	// DirectXPlatformの解放
 	delete dxPlatform;
