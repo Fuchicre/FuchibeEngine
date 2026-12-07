@@ -11,13 +11,13 @@ void SpriteInstance::Initialize(SpriteManager* spriteManager, uint32_t textureIn
 	this->mSpriteManager = spriteManager;
 	this->mTextureIndex = textureIndex;
 
-	// 頂点データ作成関数
+	// 頂点データ作成
 	CreateVertexData();
 
-	// マテリアルデータ作成関数
+	// マテリアルデータ作成
 	CreateMaterialData();
 
-	// 座標変換リソース作成関数
+	// 座標変換リソース作成
 	CreateTransformationMatrixData();
 
 	// テクスチャの幅と高さを取得してSpriteの切り出しサイズに反映させる

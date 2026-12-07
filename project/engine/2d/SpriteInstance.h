@@ -4,32 +4,14 @@
 #include <cstdint>
 #include <string>
 #include "MathUtils.h"
+#include "Material.h"
+#include "VertexData.h"
 
 // 前方宣言
 class SpriteManager;
 
 class SpriteInstance {
 public:
-	// 頂点データ
-	struct VertexData {
-		Vector4 position;
-		Vector2 texcoord;
-		Vector3 normal;
-	};
-
-	// マテリアル
-	struct Material {
-		Vector4 color;
-		int32_t enableLighting;
-		float padding[3];
-		Matrix4x4 uvTransform;
-	};
-
-	// TransformationMatrix
-	struct TransformationMatrix {
-		Matrix4x4 wvp;
-		Matrix4x4 world;
-	};
 
 	// Spriteの座標・回転・拡縮
 	Transform transform{
