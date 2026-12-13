@@ -9,7 +9,7 @@ class ModelInstance {
 public:
 
 	// 初期化関数
-	void Initilize(ModelManager* modelManager, const std::string& directoryPath, const std::string& filename);
+	void Initialize(ModelManager* modelManager, const std::string& directoryPath, const std::string& filename);
 
 	// 描画関数
 	void Draw(uint32_t overrideTextureIndex = UINT32_MAX);

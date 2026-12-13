@@ -6,7 +6,7 @@ class ModelManager {
 public:
 
 	// 初期化関数
-	void Initilize(DirectXPlatform* dxPlatform);
+	void Initialize(DirectXPlatform* dxPlatform);
 
 	// DirectXPlatformのgetter
 	DirectXPlatform* GetDxPlatform() const { return mDxPlatform; }

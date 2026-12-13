@@ -2,7 +2,6 @@
 #include "DirectXPlatform.h"
 #include <d3d12.h>
 #include <wrl.h>
-#include <vector>
 #include <cassert>
 
 // BlendModeの種類
@@ -31,16 +30,8 @@ public:
 	// DirectXPlatformのゲッター
 	DirectXPlatform* GetDirectXPlatform() const { return mDxPlatform; }
 
-	// 共通描画設定
+	// 共通描画設定関数
 	void GeneralDrawingSettings(BlendMode blendMode = kBlendModeNormal);
-
-	// テクスチャバッファのゲッター
-	ID3D12Resource* GetTextureBuffer(uint32_t index) const {
-		if (index >= mTextureBuffers.size()) {
-			return nullptr;
-		}
-		return mTextureBuffers[index].Get();
-	}
 
 private:
 	// ルートシグネチャの作成関数
@@ -52,14 +43,9 @@ private:
 private:
 	DirectXPlatform* mDxPlatform = nullptr;
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> mMaterialResourceSprite;
-
 	// DirectX12デバイス
 	Microsoft::WRL::ComPtr<ID3D12Device> mDevice;
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> mGraphicsPipelineStates[kCountOfBlendMode] = {};
-
-	// テクスチャバッファ
-	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> mTextureBuffers;
 };

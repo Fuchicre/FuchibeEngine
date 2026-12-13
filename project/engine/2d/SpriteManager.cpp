@@ -22,7 +22,7 @@ void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
 	CreateGraphicsPipelineState();
 }
 
-// 共通描画設定関数
+// 共通描画設定関数関数
 void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 
 	// 範囲外アクセス防止
@@ -175,7 +175,7 @@ void SpriteManager::CreateGraphicsPipelineState() {
 	inputElementDescs[0].SemanticIndex = 0;
 	inputElementDescs[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
 	inputElementDescs[0].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-	inputElementDescs[1].SemanticName = "TexCoord";
+	inputElementDescs[1].SemanticName = "TEXCOORD";
 	inputElementDescs[1].SemanticIndex = 0;
 	inputElementDescs[1].Format = DXGI_FORMAT_R32G32_FLOAT;
 	inputElementDescs[1].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;

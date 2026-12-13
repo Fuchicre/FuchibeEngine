@@ -24,7 +24,7 @@ public:
 	};
 
 	// 初期化関数(srvIndexが0の場合はMeshManagerから自動採番する)
-	void Initilize(MeshManager* meshManager, uint32_t srvIndex = 0);
+	void Initialize(MeshManager* meshManager, uint32_t srvIndex = 0);
 
 	// 更新関数
 	void Update(const Matrix4x4& viewProjectionMatrix, const Vector3& cameraWorldPosition);
@@ -86,7 +86,6 @@ private:
 	uint32_t mOverrideTextureIndex = 0;
 
 	Transform mTransform{};
-	Transform mCameraTransform{};
 
 	// バッファリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> mTransformationMatrixResource;

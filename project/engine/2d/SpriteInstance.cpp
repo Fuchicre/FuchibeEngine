@@ -74,7 +74,7 @@ void SpriteInstance::Update() {
 	mVertexData[3].texcoord = { texRight, texTop };
 	mVertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
-	// インデックスリソースにデータを書き込む(6個分)
+	/// インデックスリソースにデータを書き込む(6個分)
 	mIndexData[0] = 0;
 	mIndexData[1] = 1;
 	mIndexData[2] = 2;
@@ -82,15 +82,13 @@ void SpriteInstance::Update() {
 	mIndexData[4] = 3;
 	mIndexData[5] = 2;
 
-	// メンバ変数の座標をTransformに反映させる
-	transform.translate = { this->mPosition.x, this->mPosition.y, 0.0f };
-	transform.rotate = { 0.0f, 0.0f, this->mRotation };
-	transform.scale = { this->mSize.x, this->mSize.y, 1.0f };
+	// メンバ変数の座標・回転・サイズからWorldMatrixを作る
+	Matrix4x4 worldMatrix = MathUtils::MakeAffineMatrix(
+		{ this->mSize.x, this->mSize.y, 1.0f },
+		{ 0.0f, 0.0f, this->mRotation },
+		{ this->mPosition.x, this->mPosition.y, 0.0f });
 
-	// TransformからWorldMatrixを作る
-	Matrix4x4 worldMatrix = MathUtils::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
-
-	// ViewMatrixを作って単位行列を代入
+	// ViewMatrixを作って単位行列を代入する
 	Matrix4x4 viewMatrix = MathUtils::MakeIdentity4x4();
 
 	// ProjectionMatrixを作って並行投影行列を書き込む

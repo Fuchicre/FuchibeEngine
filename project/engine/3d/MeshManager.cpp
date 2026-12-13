@@ -2,7 +2,7 @@
 #include "Logger.h"
 
 // 初期化関数
-void MeshManager::Initilize(DirectXPlatform* directXPlatform) {
+void MeshManager::Initialize(DirectXPlatform* directXPlatform) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	mDxPlatform = directXPlatform;

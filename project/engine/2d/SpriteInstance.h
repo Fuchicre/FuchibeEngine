@@ -13,13 +13,6 @@ class SpriteManager;
 class SpriteInstance {
 public:
 
-	// Spriteの座標・回転・拡縮
-	Transform transform{
-		{ 640.0f, 360.0f, 1.0f },
-		{ 0.0f, 0.0f, 0.0f },
-		{ 0.0f, 0.0f, 0.0f }
-	};
-
 	// 初期化関数
 	void Initialize(SpriteManager* spriteManager, uint32_t textureIndex = UINT32_MAX);
 

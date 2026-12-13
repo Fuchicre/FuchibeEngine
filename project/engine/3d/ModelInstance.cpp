@@ -6,7 +6,7 @@
 #include "MeshManager.h"
 
 // 初期化関数
-void ModelInstance::Initilize(ModelManager* modelManager, const std::string& directoryPath, const std::string& filename) {
+void ModelInstance::Initialize(ModelManager* modelManager, const std::string& directoryPath, const std::string& filename) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	mModelManager = modelManager;

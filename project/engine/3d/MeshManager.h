@@ -8,7 +8,7 @@ class MeshManager {
 public:
 
 	// 初期化関数
-	void Initilize(DirectXPlatform* directXPlatform);
+	void Initialize(DirectXPlatform* directXPlatform);
 
 	// DirectXPlatformのゲッター
 	DirectXPlatform* GetDirectXPlatform() const { return mDxPlatform; }

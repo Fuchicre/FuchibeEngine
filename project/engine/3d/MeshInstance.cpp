@@ -5,10 +5,10 @@
 #include "TextureManager.h"
 #include "WindowsApi.h"
 #include "ModelLibrary.h"
-#include <numbers>
+#include <cmath>
 
 // 初期化関数
-void MeshInstance::Initilize(MeshManager* meshManager, uint32_t srvIndex) {
+void MeshInstance::Initialize(MeshManager* meshManager, uint32_t srvIndex) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	this->mMeshManager = meshManager;
@@ -25,9 +25,6 @@ void MeshInstance::Initilize(MeshManager* meshManager, uint32_t srvIndex) {
 
 	// Transform変数を作成する
 	mTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
-	mCameraTransform = { { 1.0f, 1.0f, 1.0f },
-	{ std::numbers::pi_v<float> / 3.0f, std::numbers::pi_v<float>, 0.0f },
-	{ 0.0f, 23.0f, 10.0f } };
 }
 
 // 更新関数

@@ -83,11 +83,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	// MeshManagerの初期化
 	meshManager = new MeshManager();
-	meshManager->Initilize(dxPlatform);
+	meshManager->Initialize(dxPlatform);
 
 	// MeshInstanceの初期化
 	MeshInstance* meshInstance = new MeshInstance();
-	meshInstance->Initilize(meshManager);
+	meshInstance->Initialize(meshManager);
 
 	// ModelLibraryの初期化
 	ModelLibrary::GetInstance()->Initialize(dxPlatform);
@@ -1061,10 +1061,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		// 描画後処理
 		dxPlatform->PostDraw();
-
-		// 終了時に記録する
-		Logger::Log(logStream, "Game Engine Terminated.");
 	}
+
+	// 終了時に記録する
+	Logger::Log(logStream, "Game Engine Terminated.");
 
 	//===========
 	// 解放処理
