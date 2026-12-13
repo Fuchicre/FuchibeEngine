@@ -6,6 +6,8 @@ struct ParticleForGPU {
     float32_t4x4 wvp;
     // ワールド行列
     float32_t4x4 world;
+    // ワールド逆転置行列
+    float32_t4x4 worldInverseTranspose;
     // パーティクルの色
     float32_t4 color;
 };
@@ -21,18 +23,6 @@ struct VertexShaderInput {
     float32_t2 texcoord : TEXCOORD0;
     // ローカル法線
     float32_t3 normal : NORMAL0;
-};
-
-// 頂点シェーダーの出力
-struct VertexShaderOutput {
-    // クリップ空間の頂点座標
-    float32_t4 position : SV_POSITION;
-    // UV座標
-    float32_t2 texcoord : TEXCOORD0;
-    // ワールド空間の法線
-    float32_t3 normal : NORMAL0;
-    // パーティクルごとの色
-    float32_t4 color : COLOR0;
 };
 
 VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_InstanceID)

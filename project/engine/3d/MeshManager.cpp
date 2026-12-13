@@ -5,7 +5,10 @@
 void MeshManager::Initilize(DirectXPlatform* directXPlatform) {
 
 	// 引数で受け取ってメンバ変数に記録する
-	mDirectXPlatform = directXPlatform;
+	mDxPlatform = directXPlatform;
+
+	// SRVインデックスの開始番号をリセットする
+	mNextSrvIndex = 6;
 
 	// ルートシグネチャの生成
 	CreateRootSignature();
@@ -22,13 +25,13 @@ void MeshManager::GeneralDrawingSettings(BlendMode blendMode) {
 	assert(blendIndex < kCountOfBlendMode);
 
 	// コマンドリストの取得
-	ID3D12GraphicsCommandList* commandList = mDirectXPlatform->GetCommandList();
+	ID3D12GraphicsCommandList* commandList = mDxPlatform->GetCommandList();
 
 	// ルートシグネチャをセットするコマンド
-	commandList->SetGraphicsRootSignature(rootSignature.Get());
+	commandList->SetGraphicsRootSignature(mRootSignature.Get());
 
 	// グラフィックスパイプラインステートをセットするコマンド
-	commandList->SetPipelineState(graphicsPipelineStates[blendIndex].Get());
+	commandList->SetPipelineState(mGraphicsPipelineStates[blendIndex].Get());
 
 	// プリミティブトポロジーをセットするコマンド
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -179,7 +182,7 @@ void MeshManager::CreateRootSignature() {
 	}
 
 	// バイナリを元に生成
-	hr = mDirectXPlatform->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+	hr = mDxPlatform->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&mRootSignature));
 	assert(SUCCEEDED(hr));
 
 #pragma endregion
@@ -297,10 +300,10 @@ void MeshManager::CreateGraphicsPipelineState() {
 
 #pragma region シェーダーをコンパイルする
 
-	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = mDirectXPlatform->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = mDxPlatform->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
 	assert(vertexShaderBlob != nullptr);
 
-	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDirectXPlatform->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDxPlatform->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
 	assert(pixelShaderBlob != nullptr);
 
 #pragma endregion
@@ -333,7 +336,7 @@ void MeshManager::CreateGraphicsPipelineState() {
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPilelineStateDesc{};
 
 	// RootSignature
-	graphicsPilelineStateDesc.pRootSignature = rootSignature.Get();
+	graphicsPilelineStateDesc.pRootSignature = mRootSignature.Get();
 
 	// InputLayout
 	graphicsPilelineStateDesc.InputLayout = inputLayoutDesc;
@@ -362,13 +365,13 @@ void MeshManager::CreateGraphicsPipelineState() {
 	graphicsPilelineStateDesc.SampleDesc.Count = 1;
 	graphicsPilelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
-	for (size_t i = 0; i < kCountOfBlendMode; i++) {
+	for (size_t i = 0; i < kCountOfBlendMode; ++i) {
 
 		// 各ブレンドモードを設定
 		graphicsPilelineStateDesc.BlendState = blendDescs[i];
 
 		// 実際に生成する
-		HRESULT hr = mDirectXPlatform->GetDevice()->CreateGraphicsPipelineState(&graphicsPilelineStateDesc, IID_PPV_ARGS(&graphicsPipelineStates[i]));
+		HRESULT hr = mDxPlatform->GetDevice()->CreateGraphicsPipelineState(&graphicsPilelineStateDesc, IID_PPV_ARGS(&mGraphicsPipelineStates[i]));
 		assert(SUCCEEDED(hr));
 	}
 

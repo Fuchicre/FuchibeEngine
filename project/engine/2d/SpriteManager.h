@@ -29,7 +29,7 @@ public:
 	void Initialize(DirectXPlatform* directXPlatform);
 
 	// DirectXPlatformのゲッター
-	DirectXPlatform* GetDirectXPlatform() const { return mDXPlatform; }
+	DirectXPlatform* GetDirectXPlatform() const { return mDxPlatform; }
 
 	// 共通描画設定
 	void GeneralDrawingSettings(BlendMode blendMode = kBlendModeNormal);
@@ -50,15 +50,15 @@ private:
 	void CreateGraphicsPipelineState();
 
 private:
-	DirectXPlatform* mDXPlatform = nullptr;
+	DirectXPlatform* mDxPlatform = nullptr;
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceSprite;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mMaterialResourceSprite;
 
 	// DirectX12デバイス
-	Microsoft::WRL::ComPtr<ID3D12Device> device;
+	Microsoft::WRL::ComPtr<ID3D12Device> mDevice;
 
-	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature = nullptr;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineStates[kCountOfBlendMode] = {};
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> mGraphicsPipelineStates[kCountOfBlendMode] = {};
 
 	// テクスチャバッファ
 	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> mTextureBuffers;

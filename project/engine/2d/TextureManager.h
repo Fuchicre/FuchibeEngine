@@ -59,10 +59,10 @@ private:
 	};
 
 	// テクスチャデータ
-	std::vector<TextureData> textureDatas;
+	std::vector<TextureData> mTextureDatas;
 
 	// DirextXPlatform のポインタ
-	DirectXPlatform* mDirectXPlatform = nullptr;
+	DirectXPlatform* mDxPlatform = nullptr;
 
 	// SRVインデックスの開始番号
 	static uint32_t kSRVIndexTop;

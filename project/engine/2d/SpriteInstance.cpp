@@ -55,32 +55,32 @@ void SpriteInstance::Update() {
 	// 頂点リソースにデータを書き込む(4点分)
 
 	// 左下
-	vertexData[0].position = { left, bottom, 0.0f, 1.0f };
-	vertexData[0].texcoord = { texLeft, texBottom };
-	vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
+	mVertexData[0].position = { left, bottom, 0.0f, 1.0f };
+	mVertexData[0].texcoord = { texLeft, texBottom };
+	mVertexData[0].normal = { 0.0f, 0.0f, -1.0f };
 
 	// 左上
-	vertexData[1].position = { left, top, 0.0f, 1.0f };
-	vertexData[1].texcoord = { texLeft, texTop };
-	vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
+	mVertexData[1].position = { left, top, 0.0f, 1.0f };
+	mVertexData[1].texcoord = { texLeft, texTop };
+	mVertexData[1].normal = { 0.0f, 0.0f, -1.0f };
 
 	// 右下
-	vertexData[2].position = { right, bottom, 0.0f, 1.0f };
-	vertexData[2].texcoord = { texRight, texBottom };
-	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
+	mVertexData[2].position = { right, bottom, 0.0f, 1.0f };
+	mVertexData[2].texcoord = { texRight, texBottom };
+	mVertexData[2].normal = { 0.0f, 0.0f, -1.0f };
 
 	// 右上
-	vertexData[3].position = { right, top, 0.0f, 1.0f };
-	vertexData[3].texcoord = { texRight, texTop };
-	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
+	mVertexData[3].position = { right, top, 0.0f, 1.0f };
+	mVertexData[3].texcoord = { texRight, texTop };
+	mVertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
 	// インデックスリソースにデータを書き込む(6個分)
-	indexData[0] = 0;
-	indexData[1] = 1;
-	indexData[2] = 2;
-	indexData[3] = 1;
-	indexData[4] = 3;
-	indexData[5] = 2;
+	mIndexData[0] = 0;
+	mIndexData[1] = 1;
+	mIndexData[2] = 2;
+	mIndexData[3] = 1;
+	mIndexData[4] = 3;
+	mIndexData[5] = 2;
 
 	// メンバ変数の座標をTransformに反映させる
 	transform.translate = { this->mPosition.x, this->mPosition.y, 0.0f };
@@ -99,8 +99,8 @@ void SpriteInstance::Update() {
 		static_cast<float>(WindowsApi::kClientWidth), static_cast<float>(WindowsApi::kClientHeight),
 		0.0f, 100.0f);
 
-	transformationMatrixData->wvp = MathUtils::Multiply(worldMatrix, MathUtils::Multiply(viewMatrix, projectionMatrix));
-	transformationMatrixData->world = worldMatrix;
+	mTransformationMatrixData->wvp = MathUtils::Multiply(worldMatrix, MathUtils::Multiply(viewMatrix, projectionMatrix));
+	mTransformationMatrixData->world = worldMatrix;
 }
 
 // 描画関数
@@ -110,16 +110,16 @@ void SpriteInstance::Draw() {
 	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
 
 	// VertexBufferViewを設定
-	commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+	commandList->IASetVertexBuffers(0, 1, &mVertexBufferView);
 
 	// IndexBufferViewを設定
-	commandList->IASetIndexBuffer(&indexBufferView);
+	commandList->IASetIndexBuffer(&mIndexBufferView);
 
 	// マテリアルCBufferの場所を設定
-	commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());
+	commandList->SetGraphicsRootConstantBufferView(0, mMaterialResource->GetGPUVirtualAddress());
 
 	// 座標変換行列CBufferの場所を設定
-	commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResource->GetGPUVirtualAddress());
+	commandList->SetGraphicsRootConstantBufferView(1, mTransformationMatrixResource->GetGPUVirtualAddress());
 
 	// SRVのDescriptorTableの先頭を設定
 	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(mTextureIndex));
@@ -144,33 +144,33 @@ void SpriteInstance::CreateVertexData() {
 	DirectXPlatform* dxPlatform = mSpriteManager->GetDirectXPlatform();
 
 	// VertexResourceを作る(矩形なので頂点4つ)
-	vertexResource = dxPlatform->CreateBufferResource(sizeof(VertexData) * 4);
+	mVertexResource = dxPlatform->CreateBufferResource(sizeof(VertexData) * 4);
 
 	// IndexResourceを作る(三角形2枚なのでインデックス6つ)
-	indexResource = dxPlatform->CreateBufferResource(sizeof(uint32_t) * 6);
+	mIndexResource = dxPlatform->CreateBufferResource(sizeof(uint32_t) * 6);
 
 	// VertexBufferViewを作成する(値を設定するだけ)
 	// リソースの先頭アドレスから使う
-	vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
+	mVertexBufferView.BufferLocation = mVertexResource->GetGPUVirtualAddress();
 
 	// 使用するリソースのサイズは頂点4つ分
-	vertexBufferView.SizeInBytes = sizeof(VertexData) * 4;
+	mVertexBufferView.SizeInBytes = sizeof(VertexData) * 4;
 
 	// 1頂点あたりのサイズ
-	vertexBufferView.StrideInBytes = sizeof(VertexData);
+	mVertexBufferView.StrideInBytes = sizeof(VertexData);
 
 	// IndexBufferViewを作成する(値を設定するだけ)
-	indexBufferView.BufferLocation = indexResource->GetGPUVirtualAddress();
-	indexBufferView.SizeInBytes = sizeof(uint32_t) * 6;
+	mIndexBufferView.BufferLocation = mIndexResource->GetGPUVirtualAddress();
+	mIndexBufferView.SizeInBytes = sizeof(uint32_t) * 6;
 
 	// uint32_tなのでR32_UINT
-	indexBufferView.Format = DXGI_FORMAT_R32_UINT;
+	mIndexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
 	// VertexResourceにデータを書き込むためのアドレスを取得してvertexDataに割り当てる
-	vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
+	mVertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mVertexData));
 
 	// IndexResourceにデータを書き込むためのアドレスを取得してindexDataに割り当てる
-	indexResource->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
+	mIndexResource->Map(0, nullptr, reinterpret_cast<void**>(&mIndexData));
 }
 
 // マテリアルデータ作成関数
@@ -179,20 +179,20 @@ void SpriteInstance::CreateMaterialData() {
 	DirectXPlatform* dxPlatform = mSpriteManager->GetDirectXPlatform();
 
 	// Sprite用のMaterialResourceを作る
-	materialResource = dxPlatform->CreateBufferResource(sizeof(Material));
+	mMaterialResource = dxPlatform->CreateBufferResource(sizeof(Material));
 
 	// 書き込むためのアドレスを取得する
-	materialResource.Get()->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
+	mMaterialResource.Get()->Map(0, nullptr, reinterpret_cast<void**>(&mMaterialData));
 
 	// マテリアルデータの初期値を書き込む //
 
 	// 白色にする
-	materialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+	mMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
 	// SpriteはLightingしないのでfalseにする
-	materialData->enableLighting = false;
+	mMaterialData->enableLighting = false;
 
-	materialData->uvTransform = MathUtils::MakeIdentity4x4();
+	mMaterialData->uvTransform = MathUtils::MakeIdentity4x4();
 }
 
 // 座標変換リソース作成関数
@@ -201,16 +201,16 @@ void SpriteInstance::CreateTransformationMatrixData() {
 	DirectXPlatform* dxPlatform = mSpriteManager->GetDirectXPlatform();
 
 	// Sprite用もWVP用と同様にMatrix4x4 2つ分 のサイズ(128バイト)を用意する
-	transformationMatrixResource = dxPlatform->CreateBufferResource(sizeof(TransformationMatrix));
+	mTransformationMatrixResource = dxPlatform->CreateBufferResource(sizeof(TransformationMatrix));
 
 	// 書き込むためのアドレスを取得
-	transformationMatrixResource.Get()->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData));
+	mTransformationMatrixResource.Get()->Map(0, nullptr, reinterpret_cast<void**>(&mTransformationMatrixData));
 
 	// 1つ目の行列(wvp用)に単位行列を書き込む
-	transformationMatrixData->wvp = MathUtils::MakeIdentity4x4();
+	mTransformationMatrixData->wvp = MathUtils::MakeIdentity4x4();
 
 	// 2つ目の行列(world用)にも単位行列を書き込む
-	transformationMatrixData->world = MathUtils::MakeIdentity4x4();
+	mTransformationMatrixData->world = MathUtils::MakeIdentity4x4();
 }
 
 // テクスチャサイズをイメージに合わせる関数

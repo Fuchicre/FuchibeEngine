@@ -45,16 +45,16 @@ public:
 	void SetRotation(float rotation) { this->mRotation = rotation; }
 
 	// 色のgetter
-	const Vector4& GetColor() const { return materialData->color; }
+	const Vector4& GetColor() const { return mMaterialData->color; }
 
 	// 色のsetter
-	void SetColor(const Vector4& color) { materialData->color = color; }
+	void SetColor(const Vector4& color) { mMaterialData->color = color; }
 
 	// UVTransformのgetter
-	const Matrix4x4& GetUvTransform() const { return materialData->uvTransform; }
+	const Matrix4x4& GetUvTransform() const { return mMaterialData->uvTransform; }
 
 	// UVTransformのsetter
-	void SetUvTransform(const Matrix4x4& uvTransform) { materialData->uvTransform = uvTransform; }
+	void SetUvTransform(const Matrix4x4& uvTransform) { mMaterialData->uvTransform = uvTransform; }
 
 	// サイズのgetter
 	Vector2 GetSize() const { return mSize; }
@@ -112,20 +112,20 @@ private:
 	Vector2 mSize = { 640.0f, 360.0f };
 
 	// バッファリソース
-	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> indexResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mVertexResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mIndexResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mMaterialResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mTransformationMatrixResource;
 
 	// バッファリソース内のデータを指すポインタ
-	VertexData* vertexData = nullptr;
-	uint32_t* indexData = nullptr;
-	Material* materialData = nullptr;
-	TransformationMatrix* transformationMatrixData = nullptr;
+	VertexData* mVertexData = nullptr;
+	uint32_t* mIndexData = nullptr;
+	Material* mMaterialData = nullptr;
+	TransformationMatrix* mTransformationMatrixData = nullptr;
 
 	// バッファリソースの使い道を補足するバッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
-	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW mVertexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW mIndexBufferView{};
 
 	// テクスチャ番号
 	uint32_t mTextureIndex = 0;

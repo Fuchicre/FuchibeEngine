@@ -10,10 +10,10 @@ using namespace Microsoft::WRL;
 void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
 
 	// 引数で受け取ってメンバ変数に記録する
-	mDXPlatform = directXPlatform;
+	mDxPlatform = directXPlatform;
 
 	// DirectX12デバイスの取得
-	device = mDXPlatform->GetDevice();
+	mDevice = mDxPlatform->GetDevice();
 
 	// ルートシグネチャの生成
 	CreateRootSignature();
@@ -22,7 +22,7 @@ void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
 	CreateGraphicsPipelineState();
 }
 
-// 共通描画設定
+// 共通描画設定関数
 void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 
 	// 範囲外アクセス防止
@@ -30,13 +30,13 @@ void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 	assert(blendIndex < kCountOfBlendMode);
 
 	// コマンドリストの取得
-	ID3D12GraphicsCommandList* commandList = mDXPlatform->GetCommandList();
+	ID3D12GraphicsCommandList* commandList = mDxPlatform->GetCommandList();
 
 	// ルートシグネチャをセットするコマンド
-	commandList->SetGraphicsRootSignature(rootSignature.Get());
+	commandList->SetGraphicsRootSignature(mRootSignature.Get());
 
 	// グラフィックスパイプラインステートをセットするコマンド
-	commandList->SetPipelineState(graphicsPipelineStates[blendIndex].Get());
+	commandList->SetPipelineState(mGraphicsPipelineStates[blendIndex].Get());
 
 	// プリミティブトポロジーをセットするコマンド
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -152,7 +152,7 @@ void SpriteManager::CreateRootSignature() {
 	}
 
 	// バイナリを元に生成
-	hr = device->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+	hr = mDevice->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&mRootSignature));
 	assert(SUCCEEDED(hr));
 
 #pragma endregion
@@ -270,10 +270,10 @@ void SpriteManager::CreateGraphicsPipelineState() {
 
 #pragma region シェーダーをコンパイルする
 
-	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = mDXPlatform->CompileShader(L"resources/shaders/Object2d.VS.hlsl", L"vs_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = mDxPlatform->CompileShader(L"resources/shaders/Object2d.VS.hlsl", L"vs_6_0");
 	assert(vertexShaderBlob != nullptr);
 
-	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDXPlatform->CompileShader(L"resources/shaders/Object2d.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDxPlatform->CompileShader(L"resources/shaders/Object2d.PS.hlsl", L"ps_6_0");
 	assert(pixelShaderBlob != nullptr);
 
 #pragma endregion
@@ -306,7 +306,7 @@ void SpriteManager::CreateGraphicsPipelineState() {
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPilelineStateDesc{};
 
 	// RootSignature
-	graphicsPilelineStateDesc.pRootSignature = rootSignature.Get();
+	graphicsPilelineStateDesc.pRootSignature = mRootSignature.Get();
 
 	// InputLayout
 	graphicsPilelineStateDesc.InputLayout = inputLayoutDesc;
@@ -335,13 +335,13 @@ void SpriteManager::CreateGraphicsPipelineState() {
 	graphicsPilelineStateDesc.SampleDesc.Count = 1;
 	graphicsPilelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
-	for (size_t i = 0; i < kCountOfBlendMode; i++) {
+	for (size_t i = 0; i < kCountOfBlendMode; ++i) {
 
 		// 各ブレンドモードを設定
 		graphicsPilelineStateDesc.BlendState = blendDescs[i];
 
 		// 実際に生成する
-		HRESULT hr = device->CreateGraphicsPipelineState(&graphicsPilelineStateDesc, IID_PPV_ARGS(&graphicsPipelineStates[i]));
+		HRESULT hr = mDevice->CreateGraphicsPipelineState(&graphicsPilelineStateDesc, IID_PPV_ARGS(&mGraphicsPipelineStates[i]));
 		assert(SUCCEEDED(hr));
 	}
 

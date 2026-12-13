@@ -21,8 +21,8 @@ public:
 	// SRVの指定番号のGPUデスクリプタハンドルを取得する関数
 	D3D12_GPU_DESCRIPTOR_HANDLE GetSRVGPUDescriptorHandle(uint32_t index);
 
-	ID3D12Device* GetDevice() const { return device.Get(); }
-	ID3D12GraphicsCommandList* GetCommandList() const { return commandList.Get(); }
+	ID3D12Device* GetDevice() const { return mDevice.Get(); }
+	ID3D12GraphicsCommandList* GetCommandList() const { return mCommandList.Get(); }
 
 	// CompileShader関数
 	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
@@ -119,56 +119,56 @@ public:
 
 private:
 	// WindowsAPI
-	WindowsApi* windowsApi = nullptr;
+	WindowsApi* mWindowsApi = nullptr;
 
 	// DirectX12デバイス
-	Microsoft::WRL::ComPtr<ID3D12Device> device;
+	Microsoft::WRL::ComPtr<ID3D12Device> mDevice;
 
 	// DXGIファクトリ
-	Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory;
+	Microsoft::WRL::ComPtr<IDXGIFactory7> mDxgiFactory;
 
 	// コマンドキュー
-	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue;
+	Microsoft::WRL::ComPtr<ID3D12CommandQueue> mCommandQueue;
 
 	// コマンドアロケータ
-	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator;
+	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> mCommandAllocator;
 
 	// コマンドリスト
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList;
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> mCommandList;
 
-	uint32_t descriptorSizeRTV = 0;
-	uint32_t descriptorSizeSRV = 0;
-	uint32_t descriptorSizeDSV = 0;
+	uint32_t mDescriptorSizeRTV = 0;
+	uint32_t mDescriptorSizeSRV = 0;
+	uint32_t mDescriptorSizeDSV = 0;
 
 	// スワップチェーン
-	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain;
-	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 2> swapChainResources;
+	Microsoft::WRL::ComPtr<IDXGISwapChain4> mSwapChain;
+	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 2> mSwapChainResources;
 
 	// 各種デスクリプタヒープ
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap;
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mRtvDescriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mSrvDescriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mDsvDescriptorHeap;
 
 	// DepthStencilResource
-	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mDepthStencilResource;
 
 	// フェンス
-	Microsoft::WRL::ComPtr<ID3D12Fence> fence;
-	uint64_t fenceValue = 0;
-	HANDLE fenceEvent = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Fence> mFence;
+	uint64_t mFenceValue = 0;
+	HANDLE mFenceEvent = nullptr;
 
 	// ビューポートとシザー矩形
-	D3D12_VIEWPORT viewport{};
-	D3D12_RECT scissorRect{};
+	D3D12_VIEWPORT mViewport{};
+	D3D12_RECT mScissorRect{};
 
 	// DXC関連
-	Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils;
-	Microsoft::WRL::ComPtr<IDxcCompiler3> dxcCompiler;
-	Microsoft::WRL::ComPtr<IDxcIncludeHandler> dxcIncludeHandler;
+	Microsoft::WRL::ComPtr<IDxcUtils> mDxcUtils;
+	Microsoft::WRL::ComPtr<IDxcCompiler3> mDxcCompiler;
+	Microsoft::WRL::ComPtr<IDxcIncludeHandler> mDxcIncludeHandler;
 
 	static constexpr UINT kBufferCount = 2;
 	static constexpr DXGI_FORMAT kRtvFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
 	// FPS固定処理
-	FixedFps fixedFps;
+	FixedFps mFixedFps;
 };

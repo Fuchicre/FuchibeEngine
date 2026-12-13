@@ -7,6 +7,7 @@
 #include "MathUtils.h"
 #include "DirectionalLight.h"
 #include "CameraData.h"
+#include "ModelInstance.h"
 
 // 前方宣言
 class MeshManager;
@@ -22,28 +23,47 @@ public:
 		Vector4 color;
 	};
 
-	// 初期化関数
-	void Initilize(MeshManager* meshManager, uint32_t srvIndex = 6);
+	// 初期化関数(srvIndexが0の場合はMeshManagerから自動採番する)
+	void Initilize(MeshManager* meshManager, uint32_t srvIndex = 0);
 
 	// 更新関数
-	void Update();
+	void Update(const Matrix4x4& viewProjectionMatrix, const Vector3& cameraWorldPosition);
 
 	// 描画関数
 	void Draw();
 
+	// ModelInstanceのgetter / setter
+	ModelInstance* GetModelInstance() const { return mModelInstance; }
+	void SetModelInstance(ModelInstance* modelInstance) { this->mModelInstance = modelInstance; }
+
+	// DirectionalLightデータのgetter
+	DirectionalLight* GetDirectionalLightData() { return mDirectionalLightData; }
+
+	// テクスチャ上書き用のsetter
+	void SetTextureIndex(uint32_t textureIndex) {
+		mOverrideTextureIndex = textureIndex;
+		mUseOverrideTexture = true;
+	}
+
+	// クリア関数
+	void ClearOverrideTexture();
+
+	//=====================================
+	// Transformの各項目のgetter / setter
+	//=====================================
+
+	const Vector3& GetScale() const { return mTransform.scale; }
+	const Vector3& GetRotate() const { return mTransform.rotate; }
+	const Vector3& GetTranslate() const { return mTransform.translate; }
+
+	void SetScale(const Vector3& scale) { this->mTransform.scale = scale; }
+	void SetRotate(const Vector3& rotate) { this->mTransform.rotate = rotate; }
+	void SetTranslate(const Vector3& translate) { this->mTransform.translate = translate; }
+
+	// モデルを検索してセットする関数
+	void SetModel(const std::string& filePath);
+
 private:
-
-	// mtlファイルを読み取る関数
-	static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
-
-	// objファイルを読み取る関数
-	static ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
-
-	// 頂点データ作成関数
-	void CreateVertexData();
-
-	// マテリアルデータ作成関数
-	void CreateMaterialData();
 
 	// 座標変換リソース作成関数
 	void CreateTransformationMatrixData();
@@ -58,32 +78,29 @@ private:
 	// MeshManagerのポインタ
 	MeshManager* mMeshManager = nullptr;
 
-	// objファイルのデータ
-	ModelData modelData;
+	// ModelInstanceのポインタ
+	ModelInstance* mModelInstance = nullptr;
 
-	Transform transform{};
-	Transform cameraTransform{};
+	// テクスチャ上書き設定
+	bool mUseOverrideTexture = false;
+	uint32_t mOverrideTextureIndex = 0;
+
+	Transform mTransform{};
+	Transform mCameraTransform{};
 
 	// バッファリソース
-	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource;
-	Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mTransformationMatrixResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mDirectionalLightResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mCameraResource;
 
 	// SRVインデックス
 	uint32_t mSrvIndex = 6;
 
 	// SRVのGPUハンドル
-	D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU{};
+	D3D12_GPU_DESCRIPTOR_HANDLE mSrvHandleGPU{};
 
 	// バッファリソース内のデータを指すポインタ
-	VertexData* vertexData = nullptr;
-	Material* materialData = nullptr;
-	ModelTransformationMatrix* transformationMatrixData = nullptr;
-	DirectionalLight* directionalLightData = nullptr;
-	CameraForGPU* cameraData = nullptr;
-
-	// バッファリソースの使い道を補足するバッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	ModelTransformationMatrix* mTransformationMatrixData = nullptr;
+	DirectionalLight* mDirectionalLightData = nullptr;
+	CameraForGPU* mCameraData = nullptr;
 };

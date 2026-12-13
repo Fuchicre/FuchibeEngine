@@ -5,6 +5,9 @@
 #include <cstdint>
 #include <list>
 #include "MathUtils.h"
+#include "SpriteManager.h"
+#include "VertexData.h"
+#include "Material.h"
 
 // 前方宣言
 class DirectXPlatform;
@@ -66,11 +69,14 @@ public:
 	// 更新関数
 	void Update(const Matrix4x4& viewProjectionMatrix, const Matrix4x4& cameraMatrix, const Transform& currentTransform, float kDeltaTime);
 
+	// 描画関数
+	void Draw(BlendMode blendMode = kBlendModeAdd);
+
 	// 位置をリセットする関数
 	void ResetParticles();
 
 	// パーティクルを1個追加する関数
-	void AddParticle(const Particle& particle) { particles.push_back(particle); }
+	void AddParticle(const Particle& particle) { mParticles.push_back(particle); }
 
 	// ゲッター・セッター
 	uint32_t GetNumInstance() const { return mNumInstance; }
@@ -84,18 +90,54 @@ public:
 	bool* GetUseAccelerationFieldPtr() { return &mUseAccelerationField; }
 	AccelerationField& GetAccelerationField() { return mAccelerationField; }
 
+	// テクスチャインデックスのゲッター・セッター
+	void SetTextureIndex(uint32_t textureIndex) { mTextureIndex = textureIndex; }
+	uint32_t GetTextureIndex() const { return mTextureIndex; }
+
 	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU() const { return mInstancingSrvHandleGPU; }
+
+private:
+
+	// ルートシグネチャの作成関数
+	void CreateRootSignature();
+
+	// グラフィックスパイプラインの生成関数
+	void CreateGraphicsPipelineState();
+
+	// 板ポリゴン頂点データの作成関数
+	void CreateVertexData();
+
+	// マテリアルデータの作成関数
+	void CreateMaterialData();
 
 public:
 	// インスタンス最大数
 	static const uint32_t kNumMaxInstance = 100;
 
 private:
+	// DirectXPlatformのポインタ
+	DirectXPlatform* mDxPlatform = nullptr;
+
+	// ルートシグネチャとパイプラインステート
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> mGraphicsPipelineStates[kCountOfBlendMode] = {};
+
+	// 板ポリゴン頂点リソースとビュー
+	Microsoft::WRL::ComPtr<ID3D12Resource> mVertexResource = nullptr;
+	D3D12_VERTEX_BUFFER_VIEW mVertexBufferView{};
+
+	// マテリアルリソースとデータポインタ
+	Microsoft::WRL::ComPtr<ID3D12Resource> mMaterialResource = nullptr;
+	Material* mMaterialData = nullptr;
+
+	// 使用するテクスチャのインデックス
+	uint32_t mTextureIndex = 0;
+
 	// 乱数生成器
 	std::mt19937 mRandomEngine;
 
 	// インスタンスのリスト
-	std::list<Particle> particles;
+	std::list<Particle> mParticles;
 
 	// インスタンスのTransformMatrixリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> mInstancingResource;

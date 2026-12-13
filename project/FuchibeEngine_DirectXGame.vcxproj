@@ -157,6 +157,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\3d\CameraData.cpp" />
     <ClCompile Include="engine\3d\MeshInstance.cpp" />
     <ClCompile Include="engine\3d\MeshManager.cpp" />
+    <ClCompile Include="engine\3d\ModelInstance.cpp" />
+    <ClCompile Include="engine\3d\ModelLibrary.cpp" />
+    <ClCompile Include="engine\3d\ModelManager.cpp" />
     <ClCompile Include="engine\audio\Audio.cpp" />
     <ClCompile Include="engine\base\D3DResourceLeakChecker.cpp" />
     <ClCompile Include="engine\3d\DebugCamera.cpp" />
@@ -248,6 +251,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\3d\MeshInstance.h" />
     <ClInclude Include="engine\3d\MeshManager.h" />
     <ClInclude Include="engine\3d\ModelData.h" />
+    <ClInclude Include="engine\3d\ModelInstance.h" />
+    <ClInclude Include="engine\3d\ModelLibrary.h" />
+    <ClInclude Include="engine\3d\ModelManager.h" />
     <ClInclude Include="engine\3d\VertexData.h" />
     <ClInclude Include="engine\audio\Audio.h" />
     <ClInclude Include="engine\base\D3DResourceLeakChecker.h" />
