@@ -921,14 +921,16 @@ void DirectXPlatform::ImGuiInitialize() {
 	ImGui::CreateContext();
 	ImGui::StyleColorsDark();
 	ImGui_ImplWin32_Init(mWindowsApi->GetHwnd());
-	ImGui_ImplDX12_Init(
-		mDevice.Get(),
-		kBufferCount,
-		kRtvFormat,
-		mSrvDescriptorHeap.Get(),
-		mSrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(),
-		mSrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart()
-	);
+
+	ImGui_ImplDX12_InitInfo initInfo;
+	initInfo.Device = mDevice.Get();
+	initInfo.CommandQueue = mCommandQueue.Get();
+	initInfo.NumFramesInFlight = kBufferCount;
+	initInfo.RTVFormat = kRtvFormat;
+	initInfo.SrvDescriptorHeap = mSrvDescriptorHeap.Get();
+	initInfo.LegacySingleSrvCpuDescriptor = GetSRVCPUDescriptorHandle(0);
+	initInfo.LegacySingleSrvGpuDescriptor = GetSRVGPUDescriptorHandle(0);
+	ImGui_ImplDX12_Init(&initInfo);
 
 	ImGuiIO& io = ImGui::GetIO();
 	io.Fonts->Build();

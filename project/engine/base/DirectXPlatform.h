@@ -57,6 +57,7 @@ public:
 	void Finalize();
 
 private:
+
 	// デバイスの生成関数
 	void CreateDevice();
 

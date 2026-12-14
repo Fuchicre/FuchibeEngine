@@ -9,5 +9,8 @@
     <File Path=".editorconfig" />
   </Folder>
   <Project Path="externals/DirectXTex/DirectXTex_Desktop_2022_Win10.vcxproj" Id="371b9fa9-4c90-4ac6-a123-aced756d6c77" />
-  <Project Path="FuchibeEngine_DirectXGame.vcxproj" Id="3635444a-bc65-49bf-9406-1122327ee850" />
+  <Project Path="externals/imgui/imgui.vcxproj" Id="eee9c654-1487-4b33-8c50-1b4b0626a509" />
+  <Project Path="FuchibeEngine_DirectXGame.vcxproj" Id="3635444a-bc65-49bf-9406-1122327ee850">
+    <BuildDependency Project="externals/imgui/imgui.vcxproj" />
+  </Project>
 </Solution>
