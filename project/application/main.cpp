@@ -38,6 +38,7 @@
 #include "MeshManager.h"
 #include "MeshInstance.h"
 #include "ModelLibrary.h"
+#include "PointLight.h"
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
@@ -96,6 +97,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ModelLibrary::GetInstance()->LoadModel("plane/plane.obj");
 	ModelLibrary::GetInstance()->LoadModel("axis/axis.obj");
 	ModelLibrary::GetInstance()->LoadModel("fence/fence.obj");
+	ModelLibrary::GetInstance()->LoadModel("terrain/terrain.obj");
 
 	// 初期化済みの3Dオブジェクトにモデルを紐づける
 	meshInstance->SetModel("plane/plane.obj");
@@ -109,6 +111,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	TextureManager::GetInstance()->LoadTexture("resources/plane/uvChecker.png");
 	TextureManager::GetInstance()->LoadTexture("resources/plane/circle.png");
 	TextureManager::GetInstance()->LoadTexture("resources/sprite/monsterBall.png");
+	TextureManager::GetInstance()->LoadTexture("resources/terrain/grass.png");
 
 	// スプライト1枚分の初期化
 	std::vector<SpriteInstance*> sprites;
@@ -202,9 +205,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 #pragma region パーティクル関係の初期化
 
-	// パーティクルマネージャーの生成と初期化(インデックス10を使用する)
+	// パーティクルマネージャーの生成と初期化(SRVインデックスは自動割り当て)
 	std::unique_ptr<ParticleManager> particleManager = std::make_unique<ParticleManager>();
-	particleManager->Initialize(dxPlatform, 10);
+	particleManager->Initialize(dxPlatform);
 
 	// Emitterの初期化
 	Emitter emitter{};
@@ -262,7 +265,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	int currentParticleTextureIndex = 0;
 
 	// ImGuiの切り替え用の変数
-	// 0: Plane(uvChecker.png), 1: Plane(circle.png), 2: Axis(axis.obj), 3: Fence(fence.obj)
+	// 0: Plane(uvChecker.png), 1: Plane(circle.png), 2: Axis(axis.obj), 3: Fence(fence.obj), 4: Terrain(terrain.obj)
 	int currentModelIndex = 0;
 
 	// 各モデル選択状態ごとのTransform保持用変数
@@ -270,15 +273,28 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Transform planeCircleTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 	Transform axisModelTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 	Transform fenceModelTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+	Transform terrainModelTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, -1.0f, 0.0f } };
 
 	// 各モデル選択状態ごとのUVTransform保持用変数
-	Transform planeUvCheckerUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+	Transform planeUvCheckerUvTransform{ { -1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 	Transform planeCircleUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 	Transform axisModelUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 	Transform fenceModelUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+	Transform terrainModelUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 
-	// ImGui操作用のライト向き変数(正規化でスライダー値が書き換わるのを防ぐため分離する)
+	// DirectionalLightライトの向き変数(正規化でスライダー値が書き換わるのを防ぐため分離する)
 	Vector3 lightDirectionInput = { 0.0f, -1.0f, 0.0f };
+
+	// PointLightの減衰パラメータ初期設定
+	PointLight* initialPointLightData = meshInstance->GetPointLightData();
+	initialPointLightData->radius = 10.0f;
+	initialPointLightData->decay = 1.0f;
+
+	// 初期状態のUVTransformをplane.objのマテリアルに反映する
+	Matrix4x4 initialUvMatrix = MathUtils::MakeScaleMatrix(planeUvCheckerUvTransform.scale);
+	initialUvMatrix = MathUtils::Multiply(initialUvMatrix, MathUtils::MakeRotateZMatrix(planeUvCheckerUvTransform.rotate.z));
+	initialUvMatrix = MathUtils::Multiply(initialUvMatrix, MathUtils::MakeTranslateMatrix(planeUvCheckerUvTransform.translate));
+	ModelLibrary::GetInstance()->FindModel("plane/plane.obj")->GetMaterialData()->uvTransform = initialUvMatrix;
 
 #pragma endregion
 
@@ -294,6 +310,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		if (windowsApi->ProcessMessage()) {
 			break;
 		}
+
+		// 毎フレームのループ内で入力を更新
+		input->Update();
 
 #ifdef USE_IMGUI
 		// ImGuiを使う
@@ -312,7 +331,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		Material* planeModelMaterialData = ModelLibrary::GetInstance()->FindModel("plane/plane.obj")->GetMaterialData();
 		Material* axisModelMaterialData = ModelLibrary::GetInstance()->FindModel("axis/axis.obj")->GetMaterialData();
 		Material* fenceModelMaterialData = ModelLibrary::GetInstance()->FindModel("fence/fence.obj")->GetMaterialData();
+		Material* terrainModelMaterialData = ModelLibrary::GetInstance()->FindModel("terrain/terrain.obj")->GetMaterialData();
 		DirectionalLight* directionalLightData = meshInstance->GetDirectionalLightData();
+		PointLight* pointLightData = meshInstance->GetPointLightData();
 
 		// 選択中のモデルに応じてポインタを切り替える
 		Transform* currentTransform = &planeUvCheckerTransform;
@@ -341,10 +362,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			currentMaterialData = fenceModelMaterialData;
 			currentUvTransform = &fenceModelUvTransform;
 			break;
+		case 4:
+			currentTransform = &terrainModelTransform;
+			currentMaterialData = terrainModelMaterialData;
+			currentUvTransform = &terrainModelUvTransform;
+			break;
 		}
 
 		// 選択中のモデル・テクスチャ・Transform・UV行列をmeshInstanceに適用する関数
-		auto applySelectedModel = [&]() {
+		auto ApplySelectedModel = [&]() {
 			switch (currentModelIndex) {
 			case 0:
 				meshInstance->SetModel("plane/plane.obj");
@@ -373,6 +399,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				currentTransform = &fenceModelTransform;
 				currentMaterialData = fenceModelMaterialData;
 				currentUvTransform = &fenceModelUvTransform;
+				break;
+			case 4:
+				meshInstance->SetModel("terrain/terrain.obj");
+				meshInstance->ClearOverrideTexture();
+				currentTransform = &terrainModelTransform;
+				currentMaterialData = terrainModelMaterialData;
+				currentUvTransform = &terrainModelUvTransform;
 				break;
 			}
 			meshInstance->SetScale(currentTransform->scale);
@@ -465,6 +498,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					planeCircleTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 					axisModelTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 					fenceModelTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					terrainModelTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, -1.0f, 0.0f } };
 
 					// パーティクル関連のリセット
 					currentParticleTextureIndex = 0;
@@ -477,10 +511,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					emitter.frequencyTime = 0.0f;
 
 					// 全モデルのUVTransformリセット
-					planeUvCheckerUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					planeUvCheckerUvTransform = { { -1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 					planeCircleUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 					axisModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 					fenceModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+					terrainModelUvTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 
 					// 全モデルのマテリアルカラー・光沢度・鏡面反射モデルリセット
 					planeModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -498,14 +533,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					fenceModelMaterialData->shininess = 30.0f;
 					fenceModelMaterialData->specularType = 0;
 
+					terrainModelMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					terrainModelMaterialData->uvTransform = MathUtils::MakeIdentity4x4();
+					terrainModelMaterialData->shininess = 30.0f;
+					terrainModelMaterialData->specularType = 0;
+
 					// ライトのリセット
 					lightDirectionInput = { 0.0f, -1.0f, 0.0f };
 					directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 					directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
 					directionalLightData->intensity = 1.0f;
 
+					// PointLightのリセット
+					pointLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+					pointLightData->position = { 0.0f, 2.0f, 0.0f };
+					pointLightData->intensity = 1.0f;
+					pointLightData->radius = 10.0f;
+					pointLightData->decay = 1.0f;
+
 					// 初期モデルの状態をmeshInstanceに適用する
-					applySelectedModel();
+					ApplySelectedModel();
 
 					// すべてのSpriteのリセット
 					for (size_t i = 0; i < sprites.size(); ++i) {
@@ -553,6 +600,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						isModelChanged |= ImGui::RadioButton("Plane (circle.png)", &currentModelIndex, 1);
 						isModelChanged |= ImGui::RadioButton("Axis (axis.obj)", &currentModelIndex, 2);
 						isModelChanged |= ImGui::RadioButton("Fence (fence.obj)", &currentModelIndex, 3);
+						isModelChanged |= ImGui::RadioButton("Terrain (terrain.obj)", &currentModelIndex, 4);
 
 						// モデル選択のリセットボタン
 						if (ImGui::Button("Reset Model Selection")) {
@@ -562,7 +610,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 						// ラジオボタンの操作で currentModelIndex が変更された場合にモデルとポインタを再更新する
 						if (isModelChanged) {
-							applySelectedModel();
+							ApplySelectedModel();
 						}
 
 						//===========================================
@@ -588,7 +636,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 						// 位置のリセットボタン
 						if (ImGui::Button("Reset Position")) {
-							currentTransform->translate = { 0.0f, 0.0f, 0.0f };
+							currentTransform->translate = (currentModelIndex == 4) ? Vector3{ 0.0f, -1.0f, 0.0f } : Vector3{ 0.0f, 0.0f, 0.0f };
 							meshInstance->SetTranslate(currentTransform->translate);
 						}
 
@@ -633,10 +681,20 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 						// UVTransformのリセットボタン
 						if (ImGui::Button("Reset UV Transform")) {
-							currentUvTransform->scale = { 1.0f, 1.0f, 1.0f };
-							currentUvTransform->rotate = { 0.0f, 0.0f, 0.0f };
-							currentUvTransform->translate = { 0.0f, 0.0f, 0.0f };
-							currentMaterialData->uvTransform = MathUtils::MakeIdentity4x4();
+							if (currentModelIndex == 0) {
+								currentUvTransform->scale = { -1.0f, 1.0f, 1.0f };
+								currentUvTransform->rotate = { 0.0f, 0.0f, 0.0f };
+								currentUvTransform->translate = { 0.0f, 0.0f, 0.0f };
+								Matrix4x4 uvMatrix = MathUtils::MakeScaleMatrix(currentUvTransform->scale);
+								uvMatrix = MathUtils::Multiply(uvMatrix, MathUtils::MakeRotateZMatrix(currentUvTransform->rotate.z));
+								uvMatrix = MathUtils::Multiply(uvMatrix, MathUtils::MakeTranslateMatrix(currentUvTransform->translate));
+								currentMaterialData->uvTransform = uvMatrix;
+							} else {
+								currentUvTransform->scale = { 1.0f, 1.0f, 1.0f };
+								currentUvTransform->rotate = { 0.0f, 0.0f, 0.0f };
+								currentUvTransform->translate = { 0.0f, 0.0f, 0.0f };
+								currentMaterialData->uvTransform = MathUtils::MakeIdentity4x4();
+							}
 						}
 
 						//===========================================
@@ -725,11 +783,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						// ライトの設定
 						//===========================================
 
-						// マテリアルカラーのリセットボタン
-						if (ImGui::Button("Reset Color")) {
-							currentMaterialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-						}
-
 						// 光沢度(shininess)の調整スライダー
 						ImGui::DragFloat("Shininess", &currentMaterialData->shininess, 0.5f, 1.0f, 200.0f);
 
@@ -775,6 +828,37 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							directionalLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 							directionalLightData->direction = MathUtils::Normalize({ 0.0f, -1.0f, 0.0f });
 							directionalLightData->intensity = 1.0f;
+						}
+
+						//===========================================
+						// 点光源(PointLight)の設定
+						//===========================================
+
+						ImGui::Separator();
+						ImGui::Text("- Point Light -");
+
+						// 点光源の色変更
+						ImGui::ColorEdit4("Point Light Color", &pointLightData->color.x);
+
+						// 点光源の位置操作
+						ImGui::DragFloat3("Point Light Position", &pointLightData->position.x, 0.1f);
+
+						// 点光源の輝度
+						ImGui::SliderFloat("Point Light Intensity", &pointLightData->intensity, 0.0f, 10.0f);
+
+						// 点光源の届く最大距離
+						ImGui::DragFloat("Point Light Radius", &pointLightData->radius, 0.1f, 0.01f, 100.0f);
+
+						// 点光源の減衰率
+						ImGui::DragFloat("Point Light Decay", &pointLightData->decay, 0.1f, 0.01f, 10.0f);
+
+						// 点光源設定全体のリセットボタン
+						if (ImGui::Button("Reset Point Light")) {
+							pointLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+							pointLightData->position = { 0.0f, 2.0f, 0.0f };
+							pointLightData->intensity = 1.0f;
+							pointLightData->radius = 10.0f;
+							pointLightData->decay = 1.0f;
 						}
 
 						ImGui::EndTabItem();
@@ -998,7 +1082,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 
 		// パーティクルの更新処理
-		particleManager->Update(viewProjectionMatrix, cameraMatrix, emitter.transform, kDeltaTime);
+		Transform particleBaseTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
+		particleManager->Update(viewProjectionMatrix, cameraMatrix, particleBaseTransform, kDeltaTime);
 
 		// メッシュの更新処理
 		meshInstance->Update(viewProjectionMatrix, cameraWorldPosition);
@@ -1012,9 +1097,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #ifdef USE_IMGUI
 		ImGui::Render();
 #endif
-
-		// 毎フレームのループ内で入力を更新
-		input->Update();
 
 		// 数字の0キーが押されていたら(トリガー処理)
 		if (input->IsTriggerKey(DIK_0)) {
@@ -1091,6 +1173,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	// XAudio2の解放処理
 	audioManager->Finalize();
 
+	// パーティクルマネージャーとデバッグカメラの解放処理
+	particleManager.reset();
+	debugCamera.reset();
+
 	// SpriteInstanceの解放処理
 	for (SpriteInstance* sprite : sprites) {
 		delete sprite;
@@ -1116,6 +1202,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ModelLibrary::GetInstance()->Finalize();
 
 	// DirectXPlatformの解放
+	dxPlatform->Finalize();
 	delete dxPlatform;
 	dxPlatform = nullptr;
 

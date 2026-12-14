@@ -67,7 +67,8 @@ void TextureManager::LoadTexture(const std::string& filePath) {
 	textureData.resource = mDxPlatform->CreateTextureResource(textureData.metadata);
 
 	// テクスチャデータの要素数番号からSRVのインデックスを計算する
-	uint32_t srvIndex = static_cast<uint32_t>(mTextureDatas.size() - 1) + kSRVIndexTop;
+	uint32_t srvIndex = mDxPlatform->AllocateSrvIndex();
+	textureData.srvIndex = srvIndex;
 	textureData.srvHandleCPU = mDxPlatform->GetSRVCPUDescriptorHandle(srvIndex);
 	textureData.srvHandleGPU = mDxPlatform->GetSRVGPUDescriptorHandle(srvIndex);
 

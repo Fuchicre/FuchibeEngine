@@ -28,6 +28,20 @@ struct DirectionalLight {
     float intensity;
 };
 
+// 点光源情報
+struct PointLight {
+    // ライトの色
+    float32_t4 color;
+    // ライトの位置
+    float32_t3 position;
+    // 輝度
+    float intensity;
+    // ライトの届く最大距離
+    float radius;
+    // 減衰率
+    float decay;
+};
+
 // カメラ情報
 struct Camera {
     // カメラのワールド座標
@@ -38,6 +52,7 @@ struct Camera {
 ConstantBuffer<Material> gMaterial : register(b0);
 ConstantBuffer<DirectionalLight> gDirectionalLight : register(b1);
 ConstantBuffer<Camera> gCamera : register(b2);
+ConstantBuffer<PointLight> gPointLight : register(b3);
 
 // ピクセルシェーダーの出力
 struct PixelShaderOutput {
@@ -68,6 +83,10 @@ PixelShaderOutput main(VertexShaderOutput input)
         // 物体表面からカメラへの方向ベクトルを算出する
         float32_t3 toEye = normalize(gCamera.worldPosition - input.worldPosition);
 
+        //========================================
+        // DirectionalLight(平行光源)の計算
+        //========================================
+
         // 鏡面反射の強度
         float specularPow = 0.0f;
         
@@ -88,13 +107,51 @@ PixelShaderOutput main(VertexShaderOutput input)
         // 拡散反射(Half-Lambert)
         float NdotL = dot(normal, -gDirectionalLight.direction);
         float cos = pow(NdotL * 0.5f + 0.5f, 2.0f);
-        float32_t3 diffuse = baseColor.rgb * gDirectionalLight.color.rgb * cos * gDirectionalLight.intensity;
+        float32_t3 diffuseDirectionalLight = baseColor.rgb * gDirectionalLight.color.rgb * cos * gDirectionalLight.intensity;
 
         // 鏡面反射
-        float32_t3 specular = gDirectionalLight.color.rgb * gDirectionalLight.intensity * specularPow * float32_t3(1.0f, 1.0f, 1.0f);
+        float32_t3 specularDirectionalLight = gDirectionalLight.color.rgb * gDirectionalLight.intensity * specularPow * float32_t3(1.0f, 1.0f, 1.0f);
+
+        //========================================
+        // PointLight(点光源)の計算
+        //========================================
+
+        // 点光源から物体表面への入射光ベクトルを算出する
+        float32_t3 pointLightDirection = normalize(input.worldPosition - gPointLight.position);
+
+        // ポイントライトへの距離
+        float32_t distance = length(gPointLight.position - input.worldPosition);
+
+        // 指数による減衰係数のコントロール
+        float32_t factor = pow(saturate(-distance / gPointLight.radius + 1.0f), gPointLight.decay);
+
+        // 点光源の鏡面反射の強度
+        float pointLightSpecularPow = 0.0f;
+
+        if (gMaterial.specularType == 1) {
+            // Phong
+            // 入射光の反射ベクトルを算出する
+            float32_t3 reflectPointLight = reflect(pointLightDirection, normal);
+            float pointLightRdotE = dot(reflectPointLight, toEye);
+            pointLightSpecularPow = pow(saturate(pointLightRdotE), gMaterial.shininess);
+        } else if (gMaterial.specularType == 2) {
+            // Blinn-Phong
+            // ハーフベクトルを算出する
+            float32_t3 pointLightHalfVector = normalize(-pointLightDirection + toEye);
+            float pointLightNdotH = dot(normal, pointLightHalfVector);
+            pointLightSpecularPow = pow(saturate(pointLightNdotH), gMaterial.shininess);
+        }
+
+        // 点光源の拡散反射(Half-Lambert)
+        float pointLightNdotL = dot(normal, -pointLightDirection);
+        float pointLightCos = pow(pointLightNdotL * 0.5f + 0.5f, 2.0f);
+        float32_t3 diffusePointLight = baseColor.rgb * gPointLight.color.rgb * pointLightCos * gPointLight.intensity * factor;
+
+        // 点光源の鏡面反射
+        float32_t3 specularPointLight = gPointLight.color.rgb * gPointLight.intensity * factor * pointLightSpecularPow * float32_t3(1.0f, 1.0f, 1.0f);
 
         // 拡散反射 + 鏡面反射
-        output.color.rgb = diffuse + specular;
+        output.color.rgb = diffuseDirectionalLight + specularDirectionalLight + diffusePointLight + specularPointLight;
         output.color.a = baseColor.a;
     } else {
         // ライティング無効時

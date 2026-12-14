@@ -251,6 +251,9 @@
     <ClInclude Include="engine\3d\ModelLibrary.h">
       <Filter>engine\3d</Filter>
     </ClInclude>
+    <ClInclude Include="engine\3d\PointLight.h">
+      <Filter>engine\3d</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">

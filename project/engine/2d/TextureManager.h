@@ -52,6 +52,8 @@ private:
 		DirectX::TexMetadata metadata;
 		// テクスチャリソース
 		Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+		// SRVインデックス
+		uint32_t srvIndex = 0;
 		// SRVのCPUハンドル
 		D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCPU{};
 		// SRVのGPUハンドル

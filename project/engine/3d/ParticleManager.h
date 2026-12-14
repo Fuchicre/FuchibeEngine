@@ -63,8 +63,8 @@ public:
 	// Emitterでパーティクルを生成して内部リストに追加する関数
 	void Emit(const Emitter& emitter);
 
-	// 初期化関数
-	void Initialize(DirectXPlatform* dxPlatform, uint32_t descriptorIndex);
+	// 初期化関数(descriptorIndexが0の場合はDirectXPlatformから自動採番する)
+	void Initialize(DirectXPlatform* dxPlatform, uint32_t descriptorIndex = 0);
 
 	// 更新関数
 	void Update(const Matrix4x4& viewProjectionMatrix, const Matrix4x4& cameraMatrix, const Transform& currentTransform, float kDeltaTime);

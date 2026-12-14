@@ -18,13 +18,13 @@ using namespace Microsoft::WRL;
 const uint32_t DirectXPlatform::kMaxSRVCount = 512;
 
 // 初期化関数
-void DirectXPlatform::Initialize(WindowsApi* pWindowsApi) {
+void DirectXPlatform::Initialize(WindowsApi* windowsApi) {
 
 	// null検出
-	assert(pWindowsApi);
+	assert(windowsApi);
 
 	// メンバ変数に記録する
-	this->mWindowsApi = pWindowsApi;
+	this->mWindowsApi = windowsApi;
 
 	// FPS固定初期化
 	mFixedFps.Initialize();
@@ -401,7 +401,6 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXPlatform::CreateDescriptorHe
 	assert(SUCCEEDED(hr));
 
 	return descriptorHeap;
-
 }
 
 // SRVの指定番号のCPUデスクリプタハンドルを取得する関数
@@ -554,7 +553,6 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateTextureResource(co
 	assert(SUCCEEDED(hr));
 
 	return resource;
-
 }
 
 // リソース転送関数
@@ -763,6 +761,30 @@ void DirectXPlatform::ExecuteCommandListAndWait() {
 
 	hr = mCommandList->Reset(mCommandAllocator.Get(), nullptr);
 	assert(SUCCEEDED(hr));
+
+#pragma endregion
+}
+
+// SRVインデックスを自動採番する関数
+uint32_t DirectXPlatform::AllocateSrvIndex() {
+	// 上限チェック
+	assert(mNextSrvIndex < kMaxSRVCount);
+	return mNextSrvIndex++;
+}
+
+// 終了処理関数
+void DirectXPlatform::Finalize() {
+
+#ifdef USE_IMGUI
+	ImGui_ImplDX12_Shutdown();
+	ImGui_ImplWin32_Shutdown();
+	ImGui::DestroyContext();
+#endif
+
+	if (mFenceEvent) {
+		CloseHandle(mFenceEvent);
+		mFenceEvent = nullptr;
+	}
 }
 
 // レンダーターゲットビューの初期化関数
@@ -911,6 +933,8 @@ void DirectXPlatform::ImGuiInitialize() {
 	ImGuiIO& io = ImGui::GetIO();
 	io.Fonts->Build();
 #endif
+
+#pragma endregion
 
 }
 

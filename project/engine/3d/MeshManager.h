@@ -13,17 +13,8 @@ public:
 	// DirectXPlatformのゲッター
 	DirectXPlatform* GetDirectXPlatform() const { return mDxPlatform; }
 
-	// 共通描画設定
+	// 共通描画設定関数
 	void GeneralDrawingSettings(BlendMode blendMode = kBlendModeNormal);
-
-	// SRVインデックスの自動割り当て関数
-	uint32_t AllocateSrvIndex() {
-		// パーティクルマネージャーが使用しているインデックス(10)はスキップする
-		if (mNextSrvIndex == 10) {
-			++mNextSrvIndex;
-		}
-		return mNextSrvIndex++;
-	}
 
 private:
 
@@ -35,10 +26,7 @@ private:
 
 private:
 	// DirectXPlatformのポインタ
-	DirectXPlatform* mDxPlatform;
-
-	// 次に割り当てるSRVインデックス
-	uint32_t mNextSrvIndex = 6;
+	DirectXPlatform* mDxPlatform{};
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> mGraphicsPipelineStates[kCountOfBlendMode] = {};

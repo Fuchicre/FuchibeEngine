@@ -7,9 +7,6 @@ void MeshManager::Initialize(DirectXPlatform* directXPlatform) {
 	// 引数で受け取ってメンバ変数に記録する
 	mDxPlatform = directXPlatform;
 
-	// SRVインデックスの開始番号をリセットする
-	mNextSrvIndex = 6;
-
 	// ルートシグネチャの生成
 	CreateRootSignature();
 
@@ -17,7 +14,7 @@ void MeshManager::Initialize(DirectXPlatform* directXPlatform) {
 	CreateGraphicsPipelineState();
 }
 
-// 共通描画設定
+// 共通描画設定関数
 void MeshManager::GeneralDrawingSettings(BlendMode blendMode) {
 
 	// 範囲外アクセス防止
@@ -81,7 +78,7 @@ void MeshManager::CreateRootSignature() {
 
 	// RootParameterの生成
 	// PixelShaderのMaterialとVertexShaderのTransformとSRV
-	D3D12_ROOT_PARAMETER rootParameters[5] = {};
+	D3D12_ROOT_PARAMETER rootParameters[6] = {};
 
 	// CBVを使う
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -133,6 +130,15 @@ void MeshManager::CreateRootSignature() {
 
 	// レジスタ番号2を使う(Camera: b2)
 	rootParameters[4].Descriptor.ShaderRegister = 2;
+
+	// CBVを使う
+	rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+
+	// PixelShaderで使う
+	rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+	// レジスタ番号3を使う(PointLight: b3)
+	rootParameters[5].Descriptor.ShaderRegister = 3;
 
 	// ルートパラメータ配列へのポインタ
 	descriptionRootSignature.pParameters = rootParameters;

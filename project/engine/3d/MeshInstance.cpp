@@ -12,13 +12,16 @@ void MeshInstance::Initialize(MeshManager* meshManager, uint32_t srvIndex) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	this->mMeshManager = meshManager;
-	this->mSrvIndex = (srvIndex == 0) ? meshManager->AllocateSrvIndex() : srvIndex;
+	this->mSrvIndex = (srvIndex == 0) ? meshManager->GetDirectXPlatform()->AllocateSrvIndex() : srvIndex;
 
 	// 座標変換リソース作成
 	CreateTransformationMatrixData();
 
 	// 平行光源リソース作成
 	CreateDirectionalLightData();
+
+	// 点光源リソース作成
+	CreatePointLightData();
 
 	// カメラリソース作成
 	CreateCameraData();
@@ -65,6 +68,9 @@ void MeshInstance::Draw() {
 
 	// Camera用のCBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(4, mCameraResource->GetGPUVirtualAddress());
+
+	// PointLight用のCBufferの場所を設定
+	commandList->SetGraphicsRootConstantBufferView(5, mPointLightResource->GetGPUVirtualAddress());
 
 	// 3Dモデルが割り当てられていれば描画する
 	if (mModelInstance) {
@@ -138,6 +144,25 @@ void MeshInstance::CreateDirectionalLightData() {
 	// 正規化する
 	mDirectionalLightData->direction = MathUtils::Normalize(mDirectionalLightData->direction);
 	mDirectionalLightData->intensity = 1.0f;
+}
+
+// 点光源リソース作成関数
+void MeshInstance::CreatePointLightData() {
+
+	DirectXPlatform* dxPlatform = mMeshManager->GetDirectXPlatform();
+
+	// PointLight用のResourceを作る
+	mPointLightResource = dxPlatform->CreateBufferResource(sizeof(PointLight));
+
+	// 書き込むためのアドレスを取得する
+	mPointLightResource.Get()->Map(0, nullptr, reinterpret_cast<void**>(&mPointLightData));
+
+	// 構造体の各メンバにデータを代入する
+	mPointLightData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	mPointLightData->position = { 0.0f, 2.0f, 0.0f };
+	mPointLightData->intensity = 1.0f;
+	mPointLightData->radius = 10.0f;
+	mPointLightData->decay = 1.0f;
 }
 
 // カメラリソース作成関数

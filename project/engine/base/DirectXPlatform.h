@@ -13,7 +13,7 @@
 class DirectXPlatform {
 public:
 	// 初期化関数
-	void Initialize(WindowsApi* pWindowsApi);
+	void Initialize(WindowsApi* windowsApi);
 
 	// SRVの指定番号のCPUデスクリプタハンドルを取得する関数
 	D3D12_CPU_DESCRIPTOR_HANDLE GetSRVCPUDescriptorHandle(uint32_t index);
@@ -49,6 +49,12 @@ public:
 
 	// コマンドリストのクローズ・実行・GPUフェンス待機・リセットのみを行う関数
 	void ExecuteCommandListAndWait();
+
+	// SRVインデックスを自動採番する関数
+	uint32_t AllocateSrvIndex();
+
+	// 終了処理関数
+	void Finalize();
 
 private:
 	// デバイスの生成関数
@@ -148,6 +154,9 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mRtvDescriptorHeap;
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mSrvDescriptorHeap;
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mDsvDescriptorHeap;
+
+	// 次に割り当てるSRVインデックス(0番はImGuiで使用するため1番から開始する)
+	uint32_t mNextSrvIndex = 1;
 
 	// DepthStencilResource
 	Microsoft::WRL::ComPtr<ID3D12Resource> mDepthStencilResource;

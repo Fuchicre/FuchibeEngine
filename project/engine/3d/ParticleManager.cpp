@@ -61,6 +61,9 @@ void ParticleManager::Initialize(DirectXPlatform* dxPlatform, uint32_t descripto
 	// DirectXPlatformを記録
 	mDxPlatform = dxPlatform;
 
+	// SRVインデックスが0の場合はDirectXPlatformから自動採番する
+	uint32_t srvIndex = (descriptorIndex == 0) ? dxPlatform->AllocateSrvIndex() : descriptorIndex;
+
 	// ルートシグネチャとグラフィックスパイプラインの生成
 	CreateRootSignature();
 	CreateGraphicsPipelineState();
@@ -110,8 +113,8 @@ void ParticleManager::Initialize(DirectXPlatform* dxPlatform, uint32_t descripto
 	instancingSrvDesc.Buffer.NumElements = kNumMaxInstance;
 	instancingSrvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
 
-	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = dxPlatform->GetSRVCPUDescriptorHandle(descriptorIndex);
-	mInstancingSrvHandleGPU = dxPlatform->GetSRVGPUDescriptorHandle(descriptorIndex);
+	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = dxPlatform->GetSRVCPUDescriptorHandle(srvIndex);
+	mInstancingSrvHandleGPU = dxPlatform->GetSRVGPUDescriptorHandle(srvIndex);
 
 	// SRVを作成
 	dxPlatform->GetDevice()->CreateShaderResourceView(mInstancingResource.Get(), &instancingSrvDesc, instancingSrvHandleCPU);
@@ -391,7 +394,7 @@ void ParticleManager::CreateGraphicsPipelineState() {
 		screenBlendDesc
 	};
 
-	// RasterizerStateの設定(裏面も表示)
+	// RasterizerStateの設定(裏面も表示する)
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;

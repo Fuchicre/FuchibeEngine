@@ -6,6 +6,7 @@
 #include "Material.h"
 #include "MathUtils.h"
 #include "DirectionalLight.h"
+#include "PointLight.h"
 #include "CameraData.h"
 #include "ModelInstance.h"
 
@@ -39,6 +40,9 @@ public:
 	// DirectionalLightデータのgetter
 	DirectionalLight* GetDirectionalLightData() { return mDirectionalLightData; }
 
+	// PointLightデータのgetter
+	PointLight* GetPointLightData() { return mPointLightData; }
+
 	// テクスチャ上書き用のsetter
 	void SetTextureIndex(uint32_t textureIndex) {
 		mOverrideTextureIndex = textureIndex;
@@ -71,6 +75,9 @@ private:
 	// 平行光源リソース作成関数
 	void CreateDirectionalLightData();
 
+	// 点光源リソース作成関数
+	void CreatePointLightData();
+
 	// カメラリソース作成関数
 	void CreateCameraData();
 
@@ -90,10 +97,11 @@ private:
 	// バッファリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> mTransformationMatrixResource;
 	Microsoft::WRL::ComPtr<ID3D12Resource> mDirectionalLightResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> mPointLightResource;
 	Microsoft::WRL::ComPtr<ID3D12Resource> mCameraResource;
 
 	// SRVインデックス
-	uint32_t mSrvIndex = 6;
+	uint32_t mSrvIndex = 0;
 
 	// SRVのGPUハンドル
 	D3D12_GPU_DESCRIPTOR_HANDLE mSrvHandleGPU{};
@@ -101,5 +109,6 @@ private:
 	// バッファリソース内のデータを指すポインタ
 	ModelTransformationMatrix* mTransformationMatrixData = nullptr;
 	DirectionalLight* mDirectionalLightData = nullptr;
+	PointLight* mPointLightData = nullptr;
 	CameraForGPU* mCameraData = nullptr;
 };
