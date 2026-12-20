@@ -1,5 +1,6 @@
 #include "FixedFps.h"
 #include <thread>
+#include <cstdint>
 
 // FPS固定初期化関数
 void FixedFps::Initialize() {
@@ -24,9 +25,9 @@ void FixedFps::Update() {
 
 	// 1/60秒(よりわずかに短い時間)経っていない場合
 	if (elapsed < kMinCheckTime) {
-		// 1/60秒経過するまで微小なスリーブを繰り返す
+		// 1/60秒経過するまで微小なスリープを繰り返す
 		while (std::chrono::steady_clock::now() - mReferenceTime < kMinTime) {
-			// 1マイクロ秒スリーブ
+			// 1マイクロ秒スリープ
 			std::this_thread::sleep_for(std::chrono::microseconds(1));
 		}
 	}

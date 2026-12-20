@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <string>
 #include "ModelManager.h"
 #include "Material.h"
 #include "ModelData.h"
@@ -12,7 +13,7 @@ public:
 	void Initialize(ModelManager* modelManager, const std::string& directoryPath, const std::string& filename);
 
 	// 描画関数
-	void Draw(uint32_t overrideTextureIndex = UINT32_MAX);
+	void Draw(const std::string& overrideTextureFilePath = "");
 
 	// mtlファイルを読み取る関数
 	static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);

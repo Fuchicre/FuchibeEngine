@@ -1,15 +1,17 @@
 #include "SpriteInstance.h"
 #include "SpriteManager.h"
 #include "DirectXPlatform.h"
+#include "SrvManager.h"
 #include "WindowsApi.h"
 #include "TextureManager.h"
+#include <utility>
 
 // 初期化関数
-void SpriteInstance::Initialize(SpriteManager* spriteManager, uint32_t textureIndex) {
+void SpriteInstance::Initialize(SpriteManager* spriteManager, const std::string& textureFilePath) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	this->mSpriteManager = spriteManager;
-	this->mTextureIndex = textureIndex;
+	this->mTextureFilePath = textureFilePath;
 
 	// 頂点データ作成
 	CreateVertexData();
@@ -21,8 +23,8 @@ void SpriteInstance::Initialize(SpriteManager* spriteManager, uint32_t textureIn
 	CreateTransformationMatrixData();
 
 	// テクスチャの幅と高さを取得してSpriteの切り出しサイズに反映させる
-	if (this->mTextureIndex != UINT32_MAX) {
-		// テクスチャサイズをイメージに合わせる関数
+	if (!this->mTextureFilePath.empty()) {
+		// テクスチャサイズをイメージに合わせる
 		AdjustTextureSizeToImage();
 	}
 }
@@ -45,7 +47,7 @@ void SpriteInstance::Update() {
 		std::swap(top, bottom);
 	}
 
-	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetadata(mTextureIndex);
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetadata(mTextureFilePath);
 
 	float texLeft = mTextureLeftTop.x / static_cast<float>(metadata.width);
 	float texRight = (mTextureLeftTop.x + mTextureSize.x) / static_cast<float>(metadata.width);
@@ -74,7 +76,7 @@ void SpriteInstance::Update() {
 	mVertexData[3].texcoord = { texRight, texTop };
 	mVertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
-	/// インデックスリソースにデータを書き込む(6個分)
+	// インデックスリソースにデータを書き込む(6個分)
 	mIndexData[0] = 0;
 	mIndexData[1] = 1;
 	mIndexData[2] = 2;
@@ -91,7 +93,7 @@ void SpriteInstance::Update() {
 	// ViewMatrixを作って単位行列を代入する
 	Matrix4x4 viewMatrix = MathUtils::MakeIdentity4x4();
 
-	// ProjectionMatrixを作って並行投影行列を書き込む
+	// ProjectionMatrixを作って平行投影行列を書き込む
 	Matrix4x4 projectionMatrix = MathUtils::MakeOrthographicMatrix(
 		0.0f, 0.0f,
 		static_cast<float>(WindowsApi::kClientWidth), static_cast<float>(WindowsApi::kClientHeight),
@@ -105,6 +107,7 @@ void SpriteInstance::Update() {
 void SpriteInstance::Draw() {
 
 	DirectXPlatform* dxPlatform = mSpriteManager->GetDirectXPlatform();
+	SrvManager* srvManager = mSpriteManager->GetSrvManager();
 	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
 
 	// VertexBufferViewを設定
@@ -120,7 +123,7 @@ void SpriteInstance::Draw() {
 	commandList->SetGraphicsRootConstantBufferView(1, mTransformationMatrixResource->GetGPUVirtualAddress());
 
 	// SRVのDescriptorTableの先頭を設定
-	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(mTextureIndex));
+	srvManager->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvIndex(mTextureFilePath));
 
 	// 描画!(DrawCall/ドローコール)
 	commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -129,10 +132,10 @@ void SpriteInstance::Draw() {
 // テクスチャ変更関数
 void SpriteInstance::ChangeTexture(std::string textureFilePath) {
 
-	// ファイルパスからテクスチャ番号を検索し、記録しておく
-	mTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(textureFilePath);
+	// ファイルパスを記録しておく
+	mTextureFilePath = textureFilePath;
 
-	// テクスチャサイズをイメージに合わせる関数
+	// テクスチャサイズをイメージに合わせる
 	AdjustTextureSizeToImage();
 }
 
@@ -164,10 +167,10 @@ void SpriteInstance::CreateVertexData() {
 	// uint32_tなのでR32_UINT
 	mIndexBufferView.Format = DXGI_FORMAT_R32_UINT;
 
-	// VertexResourceにデータを書き込むためのアドレスを取得してvertexDataに割り当てる
+	// VertexResourceにデータを書き込むためのアドレスを取得してmVertexDataに割り当てる
 	mVertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mVertexData));
 
-	// IndexResourceにデータを書き込むためのアドレスを取得してindexDataに割り当てる
+	// IndexResourceにデータを書き込むためのアドレスを取得してmIndexDataに割り当てる
 	mIndexResource->Map(0, nullptr, reinterpret_cast<void**>(&mIndexData));
 }
 
@@ -198,7 +201,7 @@ void SpriteInstance::CreateTransformationMatrixData() {
 
 	DirectXPlatform* dxPlatform = mSpriteManager->GetDirectXPlatform();
 
-	// Sprite用もWVP用と同様にMatrix4x4 2つ分 のサイズ(128バイト)を用意する
+	// Sprite用もWVP用と同様にMatrix4x4 2つ分のサイズ(128バイト)を用意する
 	mTransformationMatrixResource = dxPlatform->CreateBufferResource(sizeof(TransformationMatrix));
 
 	// 書き込むためのアドレスを取得
@@ -215,7 +218,7 @@ void SpriteInstance::CreateTransformationMatrixData() {
 void SpriteInstance::AdjustTextureSizeToImage() {
 
 	// テクスチャのメタデータを取得する
-	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetadata(mTextureIndex);
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetadata(mTextureFilePath);
 
 	// 切り出しサイズをイメージのサイズに合わせる
 	mTextureSize.x = static_cast<float>(metadata.width);

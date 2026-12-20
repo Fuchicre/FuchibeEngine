@@ -12,5 +12,6 @@ struct PointLight {
 	float radius;
 	// 減衰率
 	float decay;
+	// 16バイト境界合わせ用パディング
 	float padding[2];
 };

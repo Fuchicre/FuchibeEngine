@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
+#include <unordered_map>
 #include "DirectXPlatform.h"
+#include "SrvManager.h"
 
 class TextureManager {
 
@@ -10,19 +12,19 @@ public:
 	static TextureManager* GetInstance();
 
 	// 初期化関数
-	void Initialize(DirectXPlatform* directXPlatform);
+	void Initialize(DirectXPlatform* directXPlatform, SrvManager* srvManager);
 
 	// テクスチャファイル読み込み関数
 	void LoadTexture(const std::string& filePath);
 
-	// SRVインデックスの開始番号を取得する関数
-	uint32_t GetTextureIndexByFilePath(const std::string& filePath);
+	// ファイルパスからSRVインデックスを取得する関数
+	uint32_t GetSrvIndex(const std::string& filePath);
 
-	// テクスチャ番号からGPUハンドルを取得する関数
-	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(uint32_t textureIndex);
+	// ファイルパスからGPUハンドルを取得する関数
+	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(const std::string& filePath);
 
 	// メタデータを取得する関数
-	const DirectX::TexMetadata& GetMetadata(uint32_t textureIndex);
+	const DirectX::TexMetadata& GetMetadata(const std::string& filePath);
 
 	// 終了関数
 	void Finalize();
@@ -46,10 +48,8 @@ private:
 
 	// テクスチャ1枚分のデータ
 	struct TextureData {
-		// ファイルパス
-		std::string filePath;
 		// メタデータ
-		DirectX::TexMetadata metadata;
+		DirectX::TexMetadata metadata{};
 		// テクスチャリソース
 		Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 		// SRVインデックス
@@ -61,11 +61,11 @@ private:
 	};
 
 	// テクスチャデータ
-	std::vector<TextureData> mTextureDatas;
+	std::unordered_map<std::string, TextureData> mTextureDatas;
 
-	// DirextXPlatform のポインタ
+	// DirectXPlatform のポインタ
 	DirectXPlatform* mDxPlatform = nullptr;
 
-	// SRVインデックスの開始番号
-	static uint32_t kSRVIndexTop;
+	// SrvManager のポインタ
+	SrvManager* mSrvManager = nullptr;
 };

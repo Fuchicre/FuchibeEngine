@@ -29,8 +29,8 @@ public:
 	/// <summary>
 	/// DirectInputおよびキーボード・マウスデバイスの初期化処理
 	/// </summary>
-	/// <param name="pWindowsApi">WindowsApiインスタンスへのポインタ</param>
-	void Initialize(WindowsApi* pWindowsApi);
+	/// <param name="windowsApi">mWindowsApiインスタンスへのポインタ</param>
+	void Initialize(WindowsApi* windowsApi);
 
 	/// <summary>
 	/// 毎フレームの最初に入力状態を更新する処理(元の取得処理を内包)
@@ -89,28 +89,28 @@ public:
 
 private:
 	// DirectInputシステムの基盤となるインタフェースへのポインタ
-	ComPtr<IDirectInput8> directInput = nullptr;
+	ComPtr<IDirectInput8> mDirectInput = nullptr;
 
 	// キーボードデバイスを操作するためのインタフェースへのポインタ
-	ComPtr<IDirectInputDevice8> keyboard = nullptr;
+	ComPtr<IDirectInputDevice8> mKeyboard = nullptr;
 
 	// 現在のフレームにおける全キー(256個)の入力状態を保持する配列
 	// 各要素の最上位ビット(0x80)が1なら「押されている」、0なら「離されている」を表す
-	BYTE key[256] = {};
+	BYTE mKey[256] = {};
 
 	// 1つ前のフレームにおける全キー(256個)の入力状態を保持する配列
 	// 「押した瞬間（トリガー）」や「離した瞬間」を判定するための比較用に使用する
-	BYTE preKey[256] = {};
+	BYTE mPreKey[256] = {};
 
 	// マウスデバイスを操作するためのインタフェースへのポインタ
-	ComPtr<IDirectInputDevice8> mouse = nullptr;
+	ComPtr<IDirectInputDevice8> mMouse = nullptr;
 
 	// 現在のフレームにおけるマウスの入力状態
-	DIMOUSESTATE2 mouseState = {};
+	DIMOUSESTATE2 mMouseState = {};
 
 	// 1つ前のフレームにおけるマウスの入力状態
-	DIMOUSESTATE2 preMouseState = {};
+	DIMOUSESTATE2 mPreMouseState = {};
 
 	// WindowsAPI
-	WindowsApi* windowsApi = nullptr;
+	WindowsApi* mWindowsApi = nullptr;
 };

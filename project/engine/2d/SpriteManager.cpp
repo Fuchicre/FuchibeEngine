@@ -1,16 +1,17 @@
 #include "SpriteManager.h"
 #include <wrl.h>
-#include <MathUtils.h>
 #include <Logger.h>
 #include <cassert>
 
-using namespace Microsoft::WRL;
-
 // 初期化関数
-void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
+void SpriteManager::Initialize(DirectXPlatform* directXPlatform, SrvManager* srvManager) {
+
+	assert(directXPlatform);
+	assert(srvManager);
 
 	// 引数で受け取ってメンバ変数に記録する
 	mDxPlatform = directXPlatform;
+	mSrvManager = srvManager;
 
 	// DirectX12デバイスの取得
 	mDevice = mDxPlatform->GetDevice();
@@ -22,7 +23,7 @@ void SpriteManager::Initialize(DirectXPlatform* directXPlatform) {
 	CreateGraphicsPipelineState();
 }
 
-// 共通描画設定関数関数
+// 共通描画設定関数
 void SpriteManager::GeneralDrawingSettings(BlendMode blendMode) {
 
 	// 範囲外アクセス防止
@@ -71,13 +72,13 @@ void SpriteManager::CreateRootSignature() {
 	descriptorRange[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
 	// RootParameterの生成
-	// PixelShaderのMaterialとVertexShaderのTransformとSRV
+	// PixelShaderのMaterial(b0)とVertexShaderのTransform(b0)とSRV(t0)
 	D3D12_ROOT_PARAMETER rootParameters[3] = {};
 
 	// CBVを使う
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 
-	// PixelShaderを使う
+	// PixelShaderで使う
 	rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
 	// レジスタ番号0とバインドする
@@ -116,7 +117,7 @@ void SpriteManager::CreateRootSignature() {
 
 	D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
 
-	// バイ二リアフィルタ
+	// トライリニアフィルタ(MIN/MAG/MIP線形補間)
 	staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
 
 	// 0 ~ 1の範囲外をリピート
@@ -328,10 +329,10 @@ void SpriteManager::CreateGraphicsPipelineState() {
 	graphicsPilelineStateDesc.NumRenderTargets = 1;
 	graphicsPilelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
-	// 利用するト゚ポロジ(形状)のタイプを三角形にする
+	// 利用するトポロジ(形状)のタイプを三角形にする
 	graphicsPilelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
-	// どのように画面に色を打ち込むを設定する。今回は何も特殊なことをしないので、デフォルトのままにする
+	// どのように画面に色を打ち込むかを設定する。今回は何も特殊なことをしないので、デフォルトのままにする
 	graphicsPilelineStateDesc.SampleDesc.Count = 1;
 	graphicsPilelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 

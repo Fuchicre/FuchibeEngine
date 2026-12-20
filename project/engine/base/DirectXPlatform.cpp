@@ -5,17 +5,10 @@
 #include <format>
 #include <filesystem>
 #include <dxcapi.h>
-#include "externals/imgui/imgui.h"
-#include "externals/imgui/imgui_impl_win32.h"
-#include "externals/imgui/imgui_impl_dx12.h"
+#include <vector>
 #include "externals/DirectXTex/d3dx12.h"
-#include <thread>
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
-
-using namespace Microsoft::WRL;
-
-const uint32_t DirectXPlatform::kMaxSRVCount = 512;
 
 // 初期化関数
 void DirectXPlatform::Initialize(WindowsApi* windowsApi) {
@@ -29,38 +22,35 @@ void DirectXPlatform::Initialize(WindowsApi* windowsApi) {
 	// FPS固定初期化
 	mFixedFps.Initialize();
 
-	// デバイスの生成関数
+	// デバイスの生成
 	CreateDevice();
 
-	// コマンド関連の初期化関数
+	// コマンド関連の初期化
 	CommandInitialize();
 
-	// スワップチェーンの生成関数
+	// スワップチェーンの生成
 	CreateSwapChain();
 
-	// デスクリプタヒープおよび深度バッファ関連の生成関数
+	// デスクリプタヒープおよび深度バッファ関連の生成
 	CreateDepthStencilTexture();
 
-	// レンダーターゲットビューの初期化関数
+	// レンダーターゲットビューの初期化
 	RenderTargetViewInitialize();
 
-	// 深度ステンシルビューの初期化関数
+	// 深度ステンシルビューの初期化
 	DepthStencilViewInitialize();
 
-	// フェンスの初期化関数
+	// フェンスの初期化
 	FenceInitialize();
 
-	// ビューポート矩形の初期化関数
+	// ビューポート矩形の初期化
 	ViewportRectInitialize();
 
-	// シザリング矩形の初期化関数
+	// シザリング矩形の初期化
 	ScissorRectInitialize();
 
-	// DXCコンパイラの生成関数
+	// DXCコンパイラの生成
 	CreateDxcCompiler();
-
-	// ImGuiの初期化関数
-	ImGuiInitialize();
 }
 
 // デバイスの生成関数
@@ -174,7 +164,7 @@ void DirectXPlatform::CreateDevice() {
 	assert(mDevice.Get() != nullptr);
 
 	// 初期化完了のログを出力する
-	Logger::Log("Conplete create D3D12 Device!!!\n");
+	Logger::Log("Complete create D3D12 Device!!!\n");
 
 #pragma endregion
 
@@ -273,10 +263,10 @@ void DirectXPlatform::CreateSwapChain() {
 	mSwapChain = nullptr;
 	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
 
-	// 画面の幅。ウィンドウのクライアント領域を同じサイズにしておく
+	// 画面の幅。ウィンドウのクライアント領域と同じサイズにしておく
 	swapChainDesc.Width = WindowsApi::kClientWidth;
 
-	// 画面の高さ。ウィンドウのクライアント領域を同じサイズにしておく
+	// 画面の高さ。ウィンドウのクライアント領域と同じサイズにしておく
 	swapChainDesc.Height = WindowsApi::kClientHeight;
 
 	// 色の形式
@@ -321,7 +311,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateDepthBuffer(int32_
 	resourceDesc.DepthOrArraySize = 1;
 
 	// DepthStencilとして利用可能なフォーマット
-	resourceDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	resourceDesc.Format = kDsvFormat;
 
 	// サンプリングカウント(1固定)
 	resourceDesc.SampleDesc.Count = 1;
@@ -345,7 +335,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateDepthBuffer(int32_
 	depthClearValue.DepthStencil.Depth = 1.0f;
 
 	// フォーマット(Resourceと合わせる)
-	depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthClearValue.Format = kDsvFormat;
 
 	// Resourceの生成
 	mDepthStencilResource = nullptr;
@@ -357,60 +347,27 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateDepthBuffer(int32_
 
 }
 
-// 各種デスクリプタヒープの生成関数
+// 各種デスクリプタヒープ・深度バッファの生成関数
 void DirectXPlatform::CreateDepthStencilTexture() {
 
 	// ディスクリプタサイズの取得
 	mDescriptorSizeRTV = mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-	mDescriptorSizeSRV = mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	mDescriptorSizeDSV = mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 
 	// RTV用ヒープの作成
-	mRtvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
+	mRtvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, kBufferCount, false);
 
-	// スワップチェーンからメンバ変数の swapChainResources へ直接取得する
+	// スワップチェーンからメンバ変数の mSwapChainResources へ直接取得する
 	for (UINT i = 0; i < kBufferCount; ++i) {
 		HRESULT hr = mSwapChain->GetBuffer(i, IID_PPV_ARGS(&mSwapChainResources[i]));
 		assert(SUCCEEDED(hr));
 	}
-
-	// SRV用ヒープの作成
-	mSrvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSRVCount, true);
 
 	// 深度バッファリソースの生成(幅・高さを指定)
 	mDepthStencilResource = CreateDepthBuffer(WindowsApi::kClientWidth, WindowsApi::kClientHeight);
 
 	// DSV用ヒープの作成
 	mDsvDescriptorHeap = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
-}
-
-// デスクリプタヒープ生成関数
-Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXPlatform::CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible) {
-
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
-	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
-
-	descriptorHeapDesc.Type = heapType;
-	descriptorHeapDesc.NumDescriptors = numDescriptors;
-	descriptorHeapDesc.Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-
-	// ディスクリプタヒープの生成
-	HRESULT hr = mDevice->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap));
-
-	// ディスクリプタヒープ	を生成できなかったので、起動できない
-	assert(SUCCEEDED(hr));
-
-	return descriptorHeap;
-}
-
-// SRVの指定番号のCPUデスクリプタハンドルを取得する関数
-D3D12_CPU_DESCRIPTOR_HANDLE DirectXPlatform::GetSRVCPUDescriptorHandle(uint32_t index) {
-	return GetCPUDescriptorHandle(mSrvDescriptorHeap, mDescriptorSizeSRV, index);
-}
-
-// SRVの指定番号のGPUデスクリプタハンドルを取得する関数
-D3D12_GPU_DESCRIPTOR_HANDLE DirectXPlatform::GetSRVGPUDescriptorHandle(uint32_t index) {
-	return GetGPUDescriptorHandle(mSrvDescriptorHeap, mDescriptorSizeSRV, index);
 }
 
 // CompileShader関数
@@ -477,13 +434,13 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXPlatform::CompileShader(const std::wstri
 // リソース生成関数
 Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateBufferResource(size_t sizeInBytes) {
 
-	// 頂点リソース用のヒープの設定
+	// バッファリソース用のヒープの設定
 	D3D12_HEAP_PROPERTIES uploadHeapProperties{};
 
 	// uploadヒープを使う
 	uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
 
-	// 頂点リソースの設定
+	// バッファリソースの設定
 	D3D12_RESOURCE_DESC vertexResourceDesc{};
 
 	// バッファリソース。テクスチャの場合はまた別の設定をする
@@ -500,7 +457,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateBufferResource(siz
 	// バッファの場合はRowMajorにする必要がある
 	vertexResourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 
-	// 実際に頂点リソースを生成する
+	// 実際にバッファリソースを生成する
 	Microsoft::WRL::ComPtr<ID3D12Resource> bufferResource = nullptr;
 	HRESULT hr = mDevice->CreateCommittedResource(&uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &vertexResourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&bufferResource));
 	assert(SUCCEEDED(hr));
@@ -538,13 +495,13 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::CreateTextureResource(co
 	// 利用するHeapの設定
 	D3D12_HEAP_PROPERTIES heapProperties{};
 
-	// 細かい設定を行う
+	// VRAM上のデフォルトヒープを使う
 	heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
 
-	// WriteBackポリシーでCPUアクセス可能
+	// デフォルトヒープではCPUアクセス不可(UNKNOWN)
 	heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
 
-	// プロセッサの近くに配置
+	// デフォルトヒープではメモリプール指定は不要(UNKNOWN)
 	heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
 
 	// Resourceを生成して、Returnする
@@ -573,7 +530,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::UploadTextureData(const 
 	// データ転送をコマンドに積む
 	UpdateSubresources(mCommandList.Get(), texture.Get(), intermediateResource.Get(), 0, 0, UINT(subresources.size()), subresources.data());
 
-	// intermediateResourceを返す
+	// テクスチャのリソースステートをCOPY_DESTからGENERIC_READへ遷移させる
 	D3D12_RESOURCE_BARRIER barrier{};
 	barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 	barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
@@ -584,6 +541,25 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXPlatform::UploadTextureData(const 
 
 	mCommandList->ResourceBarrier(1, &barrier);
 	return intermediateResource;
+}
+
+// デスクリプタヒープ生成関数
+Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXPlatform::CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible) {
+
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
+	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
+
+	descriptorHeapDesc.Type = heapType;
+	descriptorHeapDesc.NumDescriptors = numDescriptors;
+	descriptorHeapDesc.Flags = shaderVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE : D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+	// ディスクリプタヒープの生成
+	HRESULT hr = mDevice->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap));
+
+	// ディスクリプタヒープを生成できなかったので、起動できない
+	assert(SUCCEEDED(hr));
+
+	return descriptorHeap;
 }
 
 // 描画前処理関数
@@ -637,10 +613,6 @@ void DirectXPlatform::PreDraw() {
 	// 指定した深度で画面全体をクリアする
 	mCommandList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-	// 描画用のDescriptorHeapの設定
-	ID3D12DescriptorHeap* descriptorHeaps[] = { mSrvDescriptorHeap.Get() };
-	mCommandList->SetDescriptorHeaps(1, descriptorHeaps);
-
 	// Viewportを設定する
 	mCommandList->RSSetViewports(1, &mViewport);
 
@@ -651,7 +623,7 @@ void DirectXPlatform::PreDraw() {
 // 描画後処理関数
 void DirectXPlatform::PostDraw() {
 
-	// これから書き込むバックバッファのインデックスを取得する
+	// これから表示するバックバッファのインデックスを取得する
 	UINT backBufferIndex = mSwapChain->GetCurrentBackBufferIndex();
 
 	// 画面に描く処理は全て終わり画面に映す準備ができたので、状態を遷移させる
@@ -715,6 +687,7 @@ void DirectXPlatform::PostDraw() {
 	assert(SUCCEEDED(hr));
 
 #pragma endregion
+
 }
 
 // コマンドリストのクローズ・実行・GPUフェンス待機・リセットのみを行う関数
@@ -755,7 +728,7 @@ void DirectXPlatform::ExecuteCommandListAndWait() {
 		WaitForSingleObject(mFenceEvent, INFINITE);
 	}
 
-	// 次フレーム用のコマンドリストを準備する
+	// 次のコマンド記録に向けてコマンドリストをリセットする
 	hr = mCommandAllocator->Reset();
 	assert(SUCCEEDED(hr));
 
@@ -765,22 +738,8 @@ void DirectXPlatform::ExecuteCommandListAndWait() {
 #pragma endregion
 }
 
-// SRVインデックスを自動採番する関数
-uint32_t DirectXPlatform::AllocateSrvIndex() {
-	// 上限チェック
-	assert(mNextSrvIndex < kMaxSRVCount);
-	return mNextSrvIndex++;
-}
-
 // 終了処理関数
 void DirectXPlatform::Finalize() {
-
-#ifdef USE_IMGUI
-	ImGui_ImplDX12_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext();
-#endif
-
 	if (mFenceEvent) {
 		CloseHandle(mFenceEvent);
 		mFenceEvent = nullptr;
@@ -798,7 +757,7 @@ void DirectXPlatform::RenderTargetViewInitialize() {
 	// ディスクリプタの先頭を取得する
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvStartHandle = mRtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles[2]{};
+	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles[kBufferCount]{};
 
 	// 裏表の2つ分
 	for (uint32_t i = 0; i < kBufferCount; ++i) {
@@ -820,7 +779,7 @@ void DirectXPlatform::DepthStencilViewInitialize() {
 	D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
 
 	// Format(基本的にResourceと合わせる)
-	dsvDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	dsvDesc.Format = kDsvFormat;
 
 	// 2Dテクスチャとして扱う
 	dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
@@ -902,39 +861,6 @@ void DirectXPlatform::CreateDxcCompiler() {
 	// 現時点でincludeはしないが、includeに対応するための設定をしておく
 	hr = mDxcUtils->CreateDefaultIncludeHandler(&mDxcIncludeHandler);
 	assert(SUCCEEDED(hr));
-
-#pragma endregion
-
-}
-
-// ImGuiの初期化関数
-void DirectXPlatform::ImGuiInitialize() {
-
-	//================
-	// ImGuiの初期化
-	//================
-
-#pragma region ImGuiの初期化
-
-#ifdef USE_IMGUI
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGui::StyleColorsDark();
-	ImGui_ImplWin32_Init(mWindowsApi->GetHwnd());
-
-	ImGui_ImplDX12_InitInfo initInfo;
-	initInfo.Device = mDevice.Get();
-	initInfo.CommandQueue = mCommandQueue.Get();
-	initInfo.NumFramesInFlight = kBufferCount;
-	initInfo.RTVFormat = kRtvFormat;
-	initInfo.SrvDescriptorHeap = mSrvDescriptorHeap.Get();
-	initInfo.LegacySingleSrvCpuDescriptor = GetSRVCPUDescriptorHandle(0);
-	initInfo.LegacySingleSrvGpuDescriptor = GetSRVGPUDescriptorHandle(0);
-	ImGui_ImplDX12_Init(&initInfo);
-
-	ImGuiIO& io = ImGui::GetIO();
-	io.Fonts->Build();
-#endif
 
 #pragma endregion
 

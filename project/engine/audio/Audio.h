@@ -1,9 +1,7 @@
 #pragma once
-#include <d3d12.h>
 #include <xaudio2.h>
 #include <wrl/client.h>
 #include <fstream>
-#include <string>
 #include <cstdint>
 #include <cassert>
 #pragma comment(lib, "xaudio2.lib")

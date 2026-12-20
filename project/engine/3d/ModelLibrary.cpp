@@ -1,17 +1,23 @@
 #include "ModelLibrary.h"
 #include <filesystem>
 #include <cassert>
+#include <utility>
 
+// シングルトンインスタンスの初期化
 ModelLibrary* ModelLibrary::instance = nullptr;
 
 // 初期化関数
-void ModelLibrary::Initialize(DirectXPlatform* dxPlatform) {
+void ModelLibrary::Initialize(DirectXPlatform* dxPlatform, SrvManager* srvManager) {
+
+	assert(dxPlatform);
+	assert(srvManager);
 
 	// 引数で受け取ってメンバ変数に記録する
 	mDxPlatform = dxPlatform;
+	mSrvManager = srvManager;
 
 	mModelManager = new ModelManager();
-	mModelManager->Initialize(mDxPlatform);
+	mModelManager->Initialize(mDxPlatform, mSrvManager);
 }
 
 // シングルトンインスタンスの取得関数
@@ -83,6 +89,7 @@ ModelInstance* ModelLibrary::FindModel(const std::string& filePath) {
 // 終了関数
 void ModelLibrary::Finalize() {
 	if (instance) {
+		instance->mModels.clear();
 		delete instance->mModelManager;
 		instance->mModelManager = nullptr;
 		delete instance;

@@ -2,10 +2,14 @@
 #include "Logger.h"
 
 // 初期化関数
-void MeshManager::Initialize(DirectXPlatform* directXPlatform) {
+void MeshManager::Initialize(DirectXPlatform* directXPlatform, SrvManager* srvManager) {
+
+	assert(directXPlatform);
+	assert(srvManager);
 
 	// 引数で受け取ってメンバ変数に記録する
 	mDxPlatform = directXPlatform;
+	mSrvManager = srvManager;
 
 	// ルートシグネチャの生成
 	CreateRootSignature();
@@ -47,7 +51,7 @@ void MeshManager::CreateRootSignature() {
 	D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
 	descriptionRootSignature.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
-	// DescriptorRangeの設定
+	// DescriptorRangeの設定(テクスチャ用: t0)
 	D3D12_DESCRIPTOR_RANGE descriptorRange[1] = {};
 
 	// 0から始まる
@@ -62,6 +66,7 @@ void MeshManager::CreateRootSignature() {
 	// Offsetを自動で計算
 	descriptorRange[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
+	// DescriptorRangeの設定(座標変換行列・色データ用: t0)
 	D3D12_DESCRIPTOR_RANGE descriptorRangeForInstancing[1] = {};
 
 	// 0から始まる
@@ -77,16 +82,16 @@ void MeshManager::CreateRootSignature() {
 	descriptorRangeForInstancing[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
 	// RootParameterの生成
-	// PixelShaderのMaterialとVertexShaderのTransformとSRV
+	// PixelShaderのMaterial・Texture・各種ライト・カメラとVertexShaderの変換行列用SRV
 	D3D12_ROOT_PARAMETER rootParameters[6] = {};
 
 	// CBVを使う
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 
-	// PixelShaderを使う
+	// PixelShaderで使う
 	rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-	// レジスタ番号0とバインドする
+	// レジスタ番号0とバインドする(Material: b0)
 	rootParameters[0].Descriptor.ShaderRegister = 0;
 
 	// DescriptorTableを使う
@@ -152,7 +157,7 @@ void MeshManager::CreateRootSignature() {
 
 	D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
 
-	// バイ二リアフィルタ
+	// トライリニアフィルタ(MIN/MAG/MIP線形補間)
 	staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
 
 	// 0 ~ 1の範囲外をリピート
@@ -364,10 +369,10 @@ void MeshManager::CreateGraphicsPipelineState() {
 	graphicsPilelineStateDesc.NumRenderTargets = 1;
 	graphicsPilelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
-	// 利用するト゚ポロジ(形状)のタイプを三角形にする
+	// 利用するトポロジ(形状)のタイプを三角形にする
 	graphicsPilelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
-	// どのように画面に色を打ち込むを設定する。今回は何も特殊なことをしないので、デフォルトのままにする
+	// どのように画面に色を打ち込むかを設定する。今回は何も特殊なことをしないので、デフォルトのままにする
 	graphicsPilelineStateDesc.SampleDesc.Count = 1;
 	graphicsPilelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 

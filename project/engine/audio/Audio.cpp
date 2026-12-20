@@ -1,10 +1,12 @@
 #include "Audio.h"
 
+// シングルトンインスタンスの取得
 Audio* Audio::GetInstance() {
 	static Audio instance;
 	return &instance;
 }
 
+// 初期化関数
 void Audio::Initialize() {
 
 	HRESULT hr;
@@ -27,11 +29,13 @@ void Audio::Initialize() {
 // Finalize関数(オーディオシステムの解放)
 void Audio::Finalize() {
 
+	// マスターボイスを破棄する
 	if (masterVoice) {
 		masterVoice->DestroyVoice();
 		masterVoice = nullptr;
 	}
 
+	// XAudio2インスタンスを解放する
 	xAudio2.Reset();
 }
 
@@ -147,6 +151,7 @@ void Audio::SoundUnload(SoundData* soundData) {
 	soundData->bufferSize = 0;
 	soundData->wfex = {};
 }
+
 #pragma endregion
 
 //======================================
@@ -175,4 +180,5 @@ void Audio::SoundPlayWave(SoundData& soundData) {
 	result = soundData.pSourceVoice->Start();
 	assert(SUCCEEDED(result));
 }
+
 #pragma endregion

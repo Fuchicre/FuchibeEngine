@@ -3,13 +3,11 @@
 #include <cstdint>
 
 class WindowsApi {
-
-	// 静的メンバ関数
 public:
+
 	// ウィンドウプロシージャ
 	static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
-	// メンバ関数
 public:
 
 	// 初期化関数

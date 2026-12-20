@@ -1,5 +1,6 @@
 #include "ParticleManager.h"
 #include "DirectXPlatform.h"
+#include "SrvManager.h"
 #include "TextureManager.h"
 #include "Logger.h"
 #include "Easing.h"
@@ -56,13 +57,24 @@ void ParticleManager::Emit(const Emitter& emitter) {
 }
 
 // 初期化関数
-void ParticleManager::Initialize(DirectXPlatform* dxPlatform, uint32_t descriptorIndex) {
+void ParticleManager::Initialize(DirectXPlatform* dxPlatform, SrvManager* srvManager, uint32_t descriptorIndex) {
+
+	assert(dxPlatform);
+	assert(srvManager);
 
 	// DirectXPlatformを記録
 	mDxPlatform = dxPlatform;
 
-	// SRVインデックスが0の場合はDirectXPlatformから自動採番する
-	uint32_t srvIndex = (descriptorIndex == 0) ? dxPlatform->AllocateSrvIndex() : descriptorIndex;
+	// SrvManagerを記録
+	mSrvManager = srvManager;
+
+	// SRVインデックスがUINT32_MAXの場合はSrvManagerから自動採番する
+	if (descriptorIndex == UINT32_MAX) {
+		assert(mSrvManager->UpperLimitCheck());
+		mInstancingSrvIndex = mSrvManager->Allocate();
+	} else {
+		mInstancingSrvIndex = descriptorIndex;
+	}
 
 	// ルートシグネチャとグラフィックスパイプラインの生成
 	CreateRootSignature();
@@ -72,10 +84,10 @@ void ParticleManager::Initialize(DirectXPlatform* dxPlatform, uint32_t descripto
 	CreateVertexData();
 	CreateMaterialData();
 
-	// パーティクル用テクスチャの読み込みとインデックス取得(初期状態はuvChecker.pngにする)
+	// パーティクル用テクスチャの読み込み(初期状態はuvChecker.pngにする)
 	TextureManager::GetInstance()->LoadTexture("resources/plane/uvChecker.png");
 	TextureManager::GetInstance()->LoadTexture("resources/plane/circle.png");
-	mTextureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath("resources/plane/uvChecker.png");
+	mTextureFilePath = "resources/plane/uvChecker.png";
 
 	// 乱数生成器の初期化
 	std::random_device seedGenerator;
@@ -86,7 +98,7 @@ void ParticleManager::Initialize(DirectXPlatform* dxPlatform, uint32_t descripto
 	mAccelerationField.area.min = { -1.0f, -1.0f, -1.0f };
 	mAccelerationField.area.max = { 1.0f, 1.0f, 1.0f };
 
-	// インスタンスのTransformMatrixリソースを作る
+	// インスタンスのGPU用データリソース(ParticleForGPU)を作る
 	mInstancingResource = dxPlatform->CreateBufferResource(sizeof(ParticleForGPU) * kNumMaxInstance);
 
 	// 書き込むためのアドレスを取得
@@ -101,31 +113,24 @@ void ParticleManager::Initialize(DirectXPlatform* dxPlatform, uint32_t descripto
 	}
 
 	//==================================================
-	// Instancing用のTransformMatrixResourceのSRVを作成
+	// Instancing用のStructuredBufferリソースのSRVを作成
 	//==================================================
 
-	D3D12_SHADER_RESOURCE_VIEW_DESC instancingSrvDesc{};
-	instancingSrvDesc.Format = DXGI_FORMAT_UNKNOWN;
-	instancingSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	instancingSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-	instancingSrvDesc.Buffer.FirstElement = 0;
-	instancingSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
-	instancingSrvDesc.Buffer.NumElements = kNumMaxInstance;
-	instancingSrvDesc.Buffer.StructureByteStride = sizeof(ParticleForGPU);
+	mSrvManager->CreateSRVForStructuredBuffer(
+		mInstancingSrvIndex,
+		mInstancingResource.Get(),
+		kNumMaxInstance,
+		static_cast<UINT>(sizeof(ParticleForGPU)));
 
-	D3D12_CPU_DESCRIPTOR_HANDLE instancingSrvHandleCPU = dxPlatform->GetSRVCPUDescriptorHandle(srvIndex);
-	mInstancingSrvHandleGPU = dxPlatform->GetSRVGPUDescriptorHandle(srvIndex);
+	mInstancingSrvHandleGPU = mSrvManager->GetSRVGPUDescriptorHandle(mInstancingSrvIndex);
 
-	// SRVを作成
-	dxPlatform->GetDevice()->CreateShaderResourceView(mInstancingResource.Get(), &instancingSrvDesc, instancingSrvHandleCPU);
-
-	// Instancing用に最大数分のTransformを用意し、それぞれ位置が少しずつずれるように初期化する
+	// 最大数分のパーティクルを生成して初期化する
 	for (uint32_t index = 0; index < kNumMaxInstance; ++index) {
 		mParticles.push_back(MakeNewParticle());
 	}
 }
 
-// 位置をリセットする関数
+// パーティクルを全削除して再生成(リセット)する関数
 void ParticleManager::ResetParticles() {
 	mParticles.clear();
 	for (uint32_t index = 0; index < kNumMaxInstance; ++index) {
@@ -165,7 +170,7 @@ void ParticleManager::Update(const Matrix4x4& viewProjectionMatrix, const Matrix
 			continue;
 		}
 
-		// isParticlesUpdateがtrueの時のみ移動と時間経過を行う
+		// mIsParticlesUpdateがtrueの時のみ移動と時間経過を行う
 		if (mIsParticlesUpdate) {
 
 			// AccelerationFieldがONの場合、範囲内のParticleに加速度を適用する
@@ -190,7 +195,7 @@ void ParticleManager::Update(const Matrix4x4& viewProjectionMatrix, const Matrix
 			Vector3 rotate = { particleIterator->transform.rotate.x + currentTransform.rotate.x, particleIterator->transform.rotate.y + currentTransform.rotate.y, particleIterator->transform.rotate.z + currentTransform.rotate.z };
 			Vector3 translate = { particleIterator->transform.translate.x + currentTransform.translate.x, particleIterator->transform.translate.y + currentTransform.translate.y, particleIterator->transform.translate.z + currentTransform.translate.z };
 
-			// ワールド行列の計算(useBillboardがtrueの場合は scaleMatrix * billboardMatrix * translateMatrix で計算する)
+			// ワールド行列の計算(mUseBillboardがtrueの場合は scaleMatrix * billboardMatrix * translateMatrix で計算する)
 			Matrix4x4 worldMatrix;
 
 			if (mUseBillboard) {
@@ -215,7 +220,7 @@ void ParticleManager::Update(const Matrix4x4& viewProjectionMatrix, const Matrix
 			// EaseInQuartの場合、消え際に向かって急速に透明化していく
 			float alpha = 1.0f - Easing::EaseInQuart(t);
 
-			// 算出したアルファ値をinstancingDataに書き込む
+			// 算出したアルファ値をmInstancingDataに書き込む
 			mInstancingData[mNumInstance].color.w = alpha;
 
 			// 生きているパーティクルの数を1つカウントする
@@ -253,10 +258,10 @@ void ParticleManager::Draw(BlendMode blendMode) {
 	commandList->SetGraphicsRootConstantBufferView(0, mMaterialResource->GetGPUVirtualAddress());
 
 	// Instancing用のStructuredBufferのSRVを設定
-	commandList->SetGraphicsRootDescriptorTable(1, mInstancingSrvHandleGPU);
+	mSrvManager->SetGraphicsRootDescriptorTable(1, mInstancingSrvIndex);
 
 	// テクスチャのSRVを設定
-	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(mTextureIndex));
+	mSrvManager->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvIndex(mTextureFilePath));
 
 	// インスタンシング描画
 	commandList->DrawInstanced(6, mNumInstance, 0, 0);
@@ -406,7 +411,7 @@ void ParticleManager::CreateGraphicsPipelineState() {
 	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = mDxPlatform->CompileShader(L"resources/shaders/Particle.PS.hlsl", L"ps_6_0");
 	assert(pixelShaderBlob != nullptr);
 
-	// DepthStencilStateの設定(深度テストは有効・深度書き込みは無効にして透明同士の重なりを防ぐ)
+	// DepthStencilStateの設定(深度テストは有効・深度書き込みは無効にして透明パーティクル同士の不自然な遮蔽を防ぐ)
 	D3D12_DEPTH_STENCIL_DESC depthStencilDesc{};
 	depthStencilDesc.DepthEnable = true;
 	depthStencilDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;

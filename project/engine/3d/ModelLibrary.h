@@ -5,12 +5,15 @@
 #include "ModelInstance.h"
 #include "ModelManager.h"
 
+// 前方宣言
+class SrvManager;
+
 class ModelLibrary {
 
 public:
 
 	// 初期化関数
-	void Initialize(DirectXPlatform* dxPlatform);
+	void Initialize(DirectXPlatform* dxPlatform, SrvManager* srvManager);
 
 	// シングルトンインスタンスの取得関数
 	static ModelLibrary* GetInstance();
@@ -46,6 +49,9 @@ private:
 
 	// DirectXPlatformのポインタ
 	DirectXPlatform* mDxPlatform = nullptr;
+
+	// SrvManagerのポインタ
+	SrvManager* mSrvManager = nullptr;
 
 	ModelManager* mModelManager = nullptr;
 };

@@ -49,7 +49,7 @@ void DebugCamera::ProcessRotation(Input* input) {
 	// 入力処理(回転)
 	//==========================
 
-	// マウスによる操作(ホイールズーム / ホイールクリックドラッグ回転)
+	// マウスによる操作(ホイールクリックドラッグ回転)
 	Input::MouseMove mouseMove = input->GetMouseMove();
 
 	float mouseRotX = 0.0f;

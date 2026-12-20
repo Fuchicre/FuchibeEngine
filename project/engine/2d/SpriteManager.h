@@ -2,7 +2,9 @@
 #include "DirectXPlatform.h"
 #include <d3d12.h>
 #include <wrl.h>
-#include <cassert>
+
+// 前方宣言
+class SrvManager;
 
 // BlendModeの種類
 enum BlendMode {
@@ -25,10 +27,13 @@ enum BlendMode {
 class SpriteManager {
 public:
 	// 初期化関数
-	void Initialize(DirectXPlatform* directXPlatform);
+	void Initialize(DirectXPlatform* directXPlatform, SrvManager* srvManager);
 
 	// DirectXPlatformのゲッター
 	DirectXPlatform* GetDirectXPlatform() const { return mDxPlatform; }
+
+	// SrvManagerのゲッター
+	SrvManager* GetSrvManager() const { return mSrvManager; }
 
 	// 共通描画設定関数
 	void GeneralDrawingSettings(BlendMode blendMode = kBlendModeNormal);
@@ -42,6 +47,7 @@ private:
 
 private:
 	DirectXPlatform* mDxPlatform = nullptr;
+	SrvManager* mSrvManager = nullptr;
 
 	// DirectX12デバイス
 	Microsoft::WRL::ComPtr<ID3D12Device> mDevice;

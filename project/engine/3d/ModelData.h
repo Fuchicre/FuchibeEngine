@@ -4,6 +4,8 @@
 
 // モデルデータ
 struct ModelData {
+	// 頂点配列
 	std::vector<VertexData> vertices;
+	// マテリアルデータ
 	MaterialData material;
 };

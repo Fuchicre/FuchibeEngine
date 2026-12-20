@@ -1,9 +1,8 @@
 #include "MeshInstance.h"
 #include <cassert>
 #include "DirectXPlatform.h"
+#include "SrvManager.h"
 #include "MeshManager.h"
-#include "TextureManager.h"
-#include "WindowsApi.h"
 #include "ModelLibrary.h"
 #include <cmath>
 
@@ -12,7 +11,13 @@ void MeshInstance::Initialize(MeshManager* meshManager, uint32_t srvIndex) {
 
 	// 引数で受け取ってメンバ変数に記録する
 	this->mMeshManager = meshManager;
-	this->mSrvIndex = (srvIndex == 0) ? meshManager->GetDirectXPlatform()->AllocateSrvIndex() : srvIndex;
+	SrvManager* srvManager = mMeshManager->GetSrvManager();
+	if (srvIndex == UINT32_MAX) {
+		assert(srvManager->UpperLimitCheck());
+		this->mSrvIndex = srvManager->Allocate();
+	} else {
+		this->mSrvIndex = srvIndex;
+	}
 
 	// 座標変換リソース作成
 	CreateTransformationMatrixData();
@@ -26,7 +31,7 @@ void MeshInstance::Initialize(MeshManager* meshManager, uint32_t srvIndex) {
 	// カメラリソース作成
 	CreateCameraData();
 
-	// Transform変数を作成する
+	// Transformを初期化する
 	mTransform = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 }
 
@@ -45,7 +50,7 @@ void MeshInstance::Update(const Matrix4x4& viewProjectionMatrix, const Vector3& 
 	// ワールド行列の計算
 	Matrix4x4 worldMatrix = MathUtils::MakeAffineMatrix(safeScale, mTransform.rotate, mTransform.translate);
 
-	// 変換行列・色データを定数バッファ(StructuredBuffer)に書き込む
+	// 変換行列・色データをStructuredBufferに書き込む
 	mTransformationMatrixData->wvp = MathUtils::Multiply(worldMatrix, viewProjectionMatrix);
 	mTransformationMatrixData->world = worldMatrix;
 	mTransformationMatrixData->worldInverseTranspose = MathUtils::Transpose(MathUtils::Inverse(worldMatrix));
@@ -56,12 +61,13 @@ void MeshInstance::Update(const Matrix4x4& viewProjectionMatrix, const Vector3& 
 void MeshInstance::Draw() {
 
 	DirectXPlatform* dxPlatform = mMeshManager->GetDirectXPlatform();
+	SrvManager* srvManager = mMeshManager->GetSrvManager();
 
 	// コマンドリストの取得
 	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
 
-	// instancing用のDataを読むためにStructuredBufferのSRVを設定する
-	commandList->SetGraphicsRootDescriptorTable(1, mSrvHandleGPU);
+	// 座標変換・色データを読むためにStructuredBufferのSRVを設定する
+	srvManager->SetGraphicsRootDescriptorTable(1, mSrvIndex);
 
 	// DirectionalLight用のCBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(3, mDirectionalLightResource->GetGPUVirtualAddress());
@@ -75,14 +81,14 @@ void MeshInstance::Draw() {
 	// 3Dモデルが割り当てられていれば描画する
 	if (mModelInstance) {
 		if (mUseOverrideTexture) {
-			mModelInstance->Draw(mOverrideTextureIndex);
+			mModelInstance->Draw(mOverrideTextureFilePath);
 		} else {
 			mModelInstance->Draw();
 		}
 	}
 }
 
-// クリア関数
+// 上書きテクスチャ解除関数
 void MeshInstance::ClearOverrideTexture() {
 	mUseOverrideTexture = false;
 }
@@ -98,6 +104,7 @@ void MeshInstance::SetModel(const std::string& filePath) {
 void MeshInstance::CreateTransformationMatrixData() {
 
 	DirectXPlatform* dxPlatform = mMeshManager->GetDirectXPlatform();
+	SrvManager* srvManager = mMeshManager->GetSrvManager();
 
 	// StructuredBuffer用のリソースを作成
 	mTransformationMatrixResource = dxPlatform->CreateBufferResource(sizeof(ModelTransformationMatrix));
@@ -105,25 +112,21 @@ void MeshInstance::CreateTransformationMatrixData() {
 	// 書き込むためのアドレスを取得
 	mTransformationMatrixResource->Map(0, nullptr, reinterpret_cast<void**>(&mTransformationMatrixData));
 
-	// 単位行列を書き込んでおく
+	// 単位行列と初期色を書き込んでおく
 	mTransformationMatrixData->wvp = MathUtils::MakeIdentity4x4();
 	mTransformationMatrixData->world = MathUtils::MakeIdentity4x4();
 	mTransformationMatrixData->worldInverseTranspose = MathUtils::MakeIdentity4x4();
 	mTransformationMatrixData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 	// StructuredBuffer用のSRVを作成
-	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-	srvDesc.Format = DXGI_FORMAT_UNKNOWN;
-	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
-	srvDesc.Buffer.FirstElement = 0;
-	srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
-	srvDesc.Buffer.NumElements = 1;
-	srvDesc.Buffer.StructureByteStride = sizeof(ModelTransformationMatrix);
-	dxPlatform->GetDevice()->CreateShaderResourceView(mTransformationMatrixResource.Get(), &srvDesc, dxPlatform->GetSRVCPUDescriptorHandle(mSrvIndex));
+	srvManager->CreateSRVForStructuredBuffer(
+		mSrvIndex,
+		mTransformationMatrixResource.Get(),
+		1,
+		static_cast<UINT>(sizeof(ModelTransformationMatrix)));
 
 	// GPUハンドルを保持
-	mSrvHandleGPU = dxPlatform->GetSRVGPUDescriptorHandle(mSrvIndex);
+	mSrvHandleGPU = srvManager->GetSRVGPUDescriptorHandle(mSrvIndex);
 }
 
 // 平行光源リソース作成関数

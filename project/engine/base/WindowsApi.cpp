@@ -1,18 +1,21 @@
 #include "WindowsApi.h"
-#include "externals/imgui/imgui.h"
 #include <cassert>
 #pragma comment(lib, "winmm.lib")
-
+#ifdef USE_IMGUI
+#include "externals/imgui/imgui_impl_win32.h"
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+#endif
 
 // ウィンドウプロシージャ
 LRESULT WindowsApi::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 
+	// ImGui用ウィンドウプロシージャの呼び出し
 #ifdef USE_IMGUI
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
 		return true;
 	}
 #endif
+
 	// メッセージに応じてゲーム固有の処理を行う
 	switch (msg) {
 
@@ -27,16 +30,16 @@ LRESULT WindowsApi::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
 
 	// 標準のメッセージ処理を行う
 	return DefWindowProc(hwnd, msg, wparam, lparam);
-
 }
 
 // 初期化関数
 void WindowsApi::Initialize() {
 
 	// COMの初期化
-	assert(SUCCEEDED(CoInitializeEx(0, COINIT_MULTITHREADED)));
+	HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
+	assert(SUCCEEDED(hr));
 
-	// システムタイマーの分、機能を上げる
+	// システムタイマーの分解能を上げる
 	timeBeginPeriod(1);
 
 	//=====================
@@ -48,7 +51,7 @@ void WindowsApi::Initialize() {
 	// ウィンドウプロシージャ
 	wc.lpfnWndProc = WindowProc;
 
-	// ウィンドウクラス名(なんでも良い)
+	// ウィンドウクラス名
 	wc.lpszClassName = L"FuchibeEngineWindowClass";
 
 	// インスタンスハンドル
@@ -66,7 +69,7 @@ void WindowsApi::Initialize() {
 	// クライアント領域を元に実際のサイズにwrcを変更してもらう
 	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, false);
 
-	//ウィンドウの生成
+	// ウィンドウの生成
 	hwnd = CreateWindow(
 		// 利用するクラス名
 		wc.lpszClassName,

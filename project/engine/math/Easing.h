@@ -33,14 +33,24 @@ struct State {
 
 class Easing {
 public:
+	// 線形補間(float)
 	static float Lerp(float start, float end, float frame);
+	// 線形補間(Vector3)
 	static Vector3 Lerp(const Vector3& start, const Vector3& end, float frame);
+	// イーズイン(Sine)
 	static float EaseIn(float t);
+	// イーズアウト(Sine)
 	static float EaseOut(float t);
+	// イーズインアウト(Sine)
 	static float EaseInOut(float t);
+	// イーズインバック
 	static float EaseInBack(float t);
+	// イーズアウトバック
 	static float EaseOutBack(float t);
+	// イーズイン(4次)
 	static float EaseInQuart(float t);
+	// イーズアウト(4次)
 	static float EaseOutQuart(float t);
+	// イーズインアウト(4次)
 	static float EaseInOutQuart(float t);
 };

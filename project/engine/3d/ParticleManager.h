@@ -4,6 +4,7 @@
 #include <random>
 #include <cstdint>
 #include <list>
+#include <string>
 #include "MathUtils.h"
 #include "SpriteManager.h"
 #include "VertexData.h"
@@ -11,6 +12,7 @@
 
 // 前方宣言
 class DirectXPlatform;
+class SrvManager;
 
 // パーティクル
 struct Particle {
@@ -63,8 +65,8 @@ public:
 	// Emitterでパーティクルを生成して内部リストに追加する関数
 	void Emit(const Emitter& emitter);
 
-	// 初期化関数(descriptorIndexが0の場合はDirectXPlatformから自動採番する)
-	void Initialize(DirectXPlatform* dxPlatform, uint32_t descriptorIndex = 0);
+	// 初期化関数(descriptorIndexがUINT32_MAXの場合はSrvManagerから自動採番する)
+	void Initialize(DirectXPlatform* dxPlatform, SrvManager* srvManager, uint32_t descriptorIndex = UINT32_MAX);
 
 	// 更新関数
 	void Update(const Matrix4x4& viewProjectionMatrix, const Matrix4x4& cameraMatrix, const Transform& currentTransform, float kDeltaTime);
@@ -72,7 +74,7 @@ public:
 	// 描画関数
 	void Draw(BlendMode blendMode = kBlendModeAdd);
 
-	// 位置をリセットする関数
+	// パーティクルを全削除して再生成(リセット)する関数
 	void ResetParticles();
 
 	// パーティクルを1個追加する関数
@@ -90,9 +92,9 @@ public:
 	bool* GetUseAccelerationFieldPtr() { return &mUseAccelerationField; }
 	AccelerationField& GetAccelerationField() { return mAccelerationField; }
 
-	// テクスチャインデックスのゲッター・セッター
-	void SetTextureIndex(uint32_t textureIndex) { mTextureIndex = textureIndex; }
-	uint32_t GetTextureIndex() const { return mTextureIndex; }
+	// テクスチャファイルパスのゲッター・セッター
+	void SetTextureFilePath(const std::string& textureFilePath) { mTextureFilePath = textureFilePath; }
+	const std::string& GetTextureFilePath() const { return mTextureFilePath; }
 
 	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU() const { return mInstancingSrvHandleGPU; }
 
@@ -118,6 +120,9 @@ private:
 	// DirectXPlatformのポインタ
 	DirectXPlatform* mDxPlatform = nullptr;
 
+	// SrvManagerのポインタ
+	SrvManager* mSrvManager = nullptr;
+
 	// ルートシグネチャとパイプラインステート
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> mGraphicsPipelineStates[kCountOfBlendMode] = {};
@@ -130,8 +135,8 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> mMaterialResource = nullptr;
 	Material* mMaterialData = nullptr;
 
-	// 使用するテクスチャのインデックス
-	uint32_t mTextureIndex = 0;
+	// 使用するテクスチャのファイルパス
+	std::string mTextureFilePath;
 
 	// 乱数生成器
 	std::mt19937 mRandomEngine;
@@ -142,6 +147,9 @@ private:
 	// インスタンスのTransformMatrixリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> mInstancingResource;
 	ParticleForGPU* mInstancingData = nullptr;
+
+	// Instancing用のSRVインデックス
+	uint32_t mInstancingSrvIndex = 0;
 
 	// SRVのGPUハンドル
 	D3D12_GPU_DESCRIPTOR_HANDLE mInstancingSrvHandleGPU{};

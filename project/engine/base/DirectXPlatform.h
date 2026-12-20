@@ -7,7 +7,6 @@
 #include <array>
 #include <string>
 #include <dxcapi.h>
-#include <chrono>
 #include "externals/DirectXTex/DirectXTex.h"
 
 class DirectXPlatform {
@@ -15,14 +14,15 @@ public:
 	// 初期化関数
 	void Initialize(WindowsApi* windowsApi);
 
-	// SRVの指定番号のCPUデスクリプタハンドルを取得する関数
-	D3D12_CPU_DESCRIPTOR_HANDLE GetSRVCPUDescriptorHandle(uint32_t index);
-
-	// SRVの指定番号のGPUデスクリプタハンドルを取得する関数
-	D3D12_GPU_DESCRIPTOR_HANDLE GetSRVGPUDescriptorHandle(uint32_t index);
-
+	// 各種ゲッター
 	ID3D12Device* GetDevice() const { return mDevice.Get(); }
 	ID3D12GraphicsCommandList* GetCommandList() const { return mCommandList.Get(); }
+	ID3D12CommandQueue* GetCommandQueue() const { return mCommandQueue.Get(); }
+	DXGI_FORMAT GetRtvFormat() const { return kRtvFormat; }
+	DXGI_FORMAT GetDsvFormat() const { return kDsvFormat; }
+
+	// スワップチェーンリソースの数を取得するgetter
+	size_t GetSwapChainResourcesNum() const { return mSwapChainResources.size(); }
 
 	// CompileShader関数
 	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
@@ -41,6 +41,12 @@ public:
 		const Microsoft::WRL::ComPtr<ID3D12Resource>& texture,
 		const DirectX::ScratchImage& mipImages);
 
+	// デスクリプタヒープの生成関数
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
+		D3D12_DESCRIPTOR_HEAP_TYPE heapType,
+		UINT numDescriptors,
+		bool shaderVisible);
+
 	// 描画前処理関数
 	void PreDraw();
 
@@ -49,9 +55,6 @@ public:
 
 	// コマンドリストのクローズ・実行・GPUフェンス待機・リセットのみを行う関数
 	void ExecuteCommandListAndWait();
-
-	// SRVインデックスを自動採番する関数
-	uint32_t AllocateSrvIndex();
 
 	// 終了処理関数
 	void Finalize();
@@ -75,12 +78,6 @@ private:
 	// 各種デスクリプタヒープ・テクスチャの生成関数
 	void CreateDepthStencilTexture();
 
-	// デスクリプタヒープの生成関数
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
-		D3D12_DESCRIPTOR_HEAP_TYPE heapType,
-		UINT numDescriptors,
-		bool shaderVisible);
-
 	// レンダーターゲットビューの初期化関数
 	void RenderTargetViewInitialize();
 
@@ -99,9 +96,6 @@ private:
 	// DXCコンパイラの生成関数
 	void CreateDxcCompiler();
 
-	// ImGuiの初期化関数
-	void ImGuiInitialize();
-
 	// DescriptorCPUHandle取得関数
 	static D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(
 		const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& descriptorHeap,
@@ -114,17 +108,14 @@ private:
 		uint32_t descriptorSize,
 		uint32_t index);
 
-	// FPS固定初期化関数
-	void InitializeFixFps();
-
-	// FPS固定更新関数
-	void UpdateFixFps();
-
-public:
-	// 最大SRV数(最大テクスチャ枚数)
-	static const uint32_t kMaxSRVCount;
-
 private:
+	// スワップチェーンのバッファ数
+	static constexpr UINT kBufferCount = 2;
+	// RTVのフォーマット
+	static constexpr DXGI_FORMAT kRtvFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+	// DSVのフォーマット
+	static constexpr DXGI_FORMAT kDsvFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
 	// WindowsAPI
 	WindowsApi* mWindowsApi = nullptr;
 
@@ -143,21 +134,17 @@ private:
 	// コマンドリスト
 	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> mCommandList;
 
+	// 各種デスクリプタサイズ
 	uint32_t mDescriptorSizeRTV = 0;
-	uint32_t mDescriptorSizeSRV = 0;
 	uint32_t mDescriptorSizeDSV = 0;
 
 	// スワップチェーン
 	Microsoft::WRL::ComPtr<IDXGISwapChain4> mSwapChain;
-	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 2> mSwapChainResources;
+	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kBufferCount> mSwapChainResources;
 
 	// 各種デスクリプタヒープ
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mRtvDescriptorHeap;
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mSrvDescriptorHeap;
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mDsvDescriptorHeap;
-
-	// 次に割り当てるSRVインデックス(0番はImGuiで使用するため1番から開始する)
-	uint32_t mNextSrvIndex = 1;
 
 	// DepthStencilResource
 	Microsoft::WRL::ComPtr<ID3D12Resource> mDepthStencilResource;
@@ -175,9 +162,6 @@ private:
 	Microsoft::WRL::ComPtr<IDxcUtils> mDxcUtils;
 	Microsoft::WRL::ComPtr<IDxcCompiler3> mDxcCompiler;
 	Microsoft::WRL::ComPtr<IDxcIncludeHandler> mDxcIncludeHandler;
-
-	static constexpr UINT kBufferCount = 2;
-	static constexpr DXGI_FORMAT kRtvFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
 	// FPS固定処理
 	FixedFps mFixedFps;

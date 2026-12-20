@@ -6,15 +6,13 @@
 #include "MathUtils.h"
 #include "Material.h"
 #include "VertexData.h"
-
-// 前方宣言
-class SpriteManager;
+#include "SpriteManager.h"
 
 class SpriteInstance {
 public:
 
 	// 初期化関数
-	void Initialize(SpriteManager* spriteManager, uint32_t textureIndex = UINT32_MAX);
+	void Initialize(SpriteManager* spriteManager, const std::string& textureFilePath = "");
 
 	// 更新関数
 	void Update();
@@ -85,6 +83,12 @@ public:
 	// テクスチャ切り出しサイズのsetter
 	void SetTextureSize(const Vector2& size) { mTextureSize = size; }
 
+	// ブレンドモードのgetter
+	BlendMode GetBlendMode() const { return mBlendMode; }
+
+	// ブレンドモードのsetter
+	void SetBlendMode(BlendMode blendMode) { mBlendMode = blendMode; }
+
 private:
 	// 頂点データ作成関数
 	void CreateVertexData();
@@ -120,8 +124,8 @@ private:
 	D3D12_VERTEX_BUFFER_VIEW mVertexBufferView{};
 	D3D12_INDEX_BUFFER_VIEW mIndexBufferView{};
 
-	// テクスチャ番号
-	uint32_t mTextureIndex = 0;
+	// テクスチャファイルパス
+	std::string mTextureFilePath;
 
 	// アンカーポイント
 	Vector2 mAnchorPoint = { 0.0f, 0.0f };
@@ -137,4 +141,7 @@ private:
 
 	// テクスチャ切り出しサイズ
 	Vector2 mTextureSize = { 100.0f, 100.0f };
+
+	// ブレンドモード
+	BlendMode mBlendMode = kBlendModeNormal;
 };

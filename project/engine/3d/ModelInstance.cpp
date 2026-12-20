@@ -1,9 +1,12 @@
 #include "ModelInstance.h"
 #include <fstream>
 #include <sstream>
-#include <filesystem>
+#include <vector>
+#include <cassert>
+#include <cstring>
+#include "DirectXPlatform.h"
 #include "TextureManager.h"
-#include "MeshManager.h"
+#include "SrvManager.h"
 
 // 初期化関数
 void ModelInstance::Initialize(ModelManager* modelManager, const std::string& directoryPath, const std::string& filename) {
@@ -22,21 +25,19 @@ void ModelInstance::Initialize(ModelManager* modelManager, const std::string& di
 
 	// objが参照しているテクスチャファイルの読み込み
 	TextureManager::GetInstance()->LoadTexture(mModelData.material.textureFilePath);
-
-	// 読み込んだテクスチャの番号を取得する
-	mModelData.material.textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(mModelData.material.textureFilePath);
 }
 
 // 描画関数
-void ModelInstance::Draw(uint32_t overrideTextureIndex) {
+void ModelInstance::Draw(const std::string& overrideTextureFilePath) {
 
 	DirectXPlatform* dxPlatform = mModelManager->GetDxPlatform();
+	SrvManager* srvManager = mModelManager->GetSrvManager();
 
 	// コマンドリストの取得
 	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
 
-	// 使用するテクスチャインデックスを決定する
-	uint32_t textureIndex = (overrideTextureIndex != UINT32_MAX) ? overrideTextureIndex : mModelData.material.textureIndex;
+	// 使用するテクスチャのファイルパスを決定する
+	const std::string& textureFilePath = !overrideTextureFilePath.empty() ? overrideTextureFilePath : mModelData.material.textureFilePath;
 
 	// 頂点バッファビュー(VBV)を設定
 	commandList->IASetVertexBuffers(0, 1, &mVertexBufferView);
@@ -45,7 +46,7 @@ void ModelInstance::Draw(uint32_t overrideTextureIndex) {
 	commandList->SetGraphicsRootConstantBufferView(0, mMaterialResource->GetGPUVirtualAddress());
 
 	// SRVのDescriptorTableの先頭を設定(テクスチャ)
-	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
+	srvManager->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvIndex(textureFilePath));
 
 	// 描画!(DrawCall/ドローコール)
 	commandList->DrawInstanced(UINT(mModelData.vertices.size()), 1, 0, 0);
@@ -207,13 +208,13 @@ void ModelInstance::CreateVertexData() {
 	// リソースの先頭アドレスから使う
 	mVertexBufferView.BufferLocation = mVertexResource->GetGPUVirtualAddress();
 
-	// 使用するリソースのサイズは頂点4つ分
+	// 使用するリソースのサイズを全頂点分に合わせる
 	mVertexBufferView.SizeInBytes = sizeInBytes;
 
 	// 1頂点あたりのサイズ
 	mVertexBufferView.StrideInBytes = sizeof(VertexData);
 
-	// VertexResourceにデータを書き込むためのアドレスを取得してvertexDataに割り当てる
+	// VertexResourceにデータを書き込むためのアドレスを取得してmVertexDataに割り当てる
 	mVertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mVertexData));
 	std::memcpy(mVertexData, mModelData.vertices.data(), sizeInBytes);
 }
@@ -223,10 +224,10 @@ void ModelInstance::CreateMaterialData() {
 
 	DirectXPlatform* dxPlatform = mModelManager->GetDxPlatform();
 
-	// マテリアル用のリソースを作る。今回はcolor1つ分のサイズを用意する
+	// マテリアル用のリソースを作る
 	mMaterialResource = dxPlatform->CreateBufferResource(sizeof(Material));
 
-	// マテリアルにデータを書き込む
+	// 書き込み先ポインタを初期化する
 	mMaterialData = nullptr;
 
 	// 書き込むためのアドレスを取得する

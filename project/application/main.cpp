@@ -1,20 +1,13 @@
 #include <Windows.h>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <string>
 #include <fstream>
-#include <sstream>
 #include <chrono>
-#include <cassert>
-#include <dbgHelp.h>
-#include <strsafe.h>
-#include <dxgidebug.h>
-#include <dxcapi.h>
-#include "MathUtils.h"
-#include "externals/DirectXTex/DirectXTex.h"
-#include "externals/DirectXTex/d3dx12.h"
 #include <vector>
+#include <memory>
+#include <numbers>
+#include "MathUtils.h"
 #include "Audio.h"
 #include "Input.h"
 #include "WindowsApi.h"
@@ -25,25 +18,18 @@
 #include "ParticleManager.h"
 #include "SpriteManager.h"
 #include "SpriteInstance.h"
-#include "VertexData.h"
 #include "Material.h"
-#include "MaterialData.h"
-#include "ModelData.h"
 #include "DirectionalLight.h"
 #include "TextureManager.h"
-#include <random>
-#include <memory>
-#include <numbers>
-#include "CameraData.h"
 #include "MeshManager.h"
 #include "MeshInstance.h"
 #include "ModelLibrary.h"
 #include "PointLight.h"
+#include "SrvManager.h"
 #ifdef USE_IMGUI
-#include "externals/imgui/imgui_impl_dx12.h"
-#include "externals/imgui/imgui_impl_win32.h"
+#include "externals/imgui/imgui.h"
 #endif
-#pragma comment(lib, "dbghelp.lib")
+#include "ImGuiManager.h"
 #pragma comment(lib, "dxcompiler.lib")
 
 //===============
@@ -75,23 +61,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	dxPlatform = new DirectXPlatform();
 	dxPlatform->Initialize(windowsApi);
 
-	ID3D12GraphicsCommandList* commandList = dxPlatform->GetCommandList();
+	// SRVマネージャの初期化
+	SrvManager* srvManager = nullptr;
+	srvManager = SrvManager::GetInstance();
+	srvManager->Initialize(dxPlatform);
 
-	// TextManagerの初期化
-	TextureManager::GetInstance()->Initialize(dxPlatform);
+	// TextureManagerの初期化
+	TextureManager::GetInstance()->Initialize(dxPlatform, srvManager);
 
 	MeshManager* meshManager = nullptr;
 
 	// MeshManagerの初期化
 	meshManager = new MeshManager();
-	meshManager->Initialize(dxPlatform);
+	meshManager->Initialize(dxPlatform, srvManager);
 
 	// MeshInstanceの初期化
 	MeshInstance* meshInstance = new MeshInstance();
 	meshInstance->Initialize(meshManager);
 
 	// ModelLibraryの初期化
-	ModelLibrary::GetInstance()->Initialize(dxPlatform);
+	ModelLibrary::GetInstance()->Initialize(dxPlatform, srvManager);
 
 	// .objファイルからモデルを読み込む
 	ModelLibrary::GetInstance()->LoadModel("plane/plane.obj");
@@ -105,7 +94,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	// SpriteManagerの初期化
 	SpriteManager* spriteManager = nullptr;
 	spriteManager = new SpriteManager();
-	spriteManager->Initialize(dxPlatform);
+	spriteManager->Initialize(dxPlatform, srvManager);
 
 	// スプライト・3Dモデル用テクスチャの読み込み
 	TextureManager::GetInstance()->LoadTexture("resources/plane/uvChecker.png");
@@ -113,7 +102,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	TextureManager::GetInstance()->LoadTexture("resources/sprite/monsterBall.png");
 	TextureManager::GetInstance()->LoadTexture("resources/terrain/grass.png");
 
-	// スプライト1枚分の初期化
+	// スプライトの初期化
 	std::vector<SpriteInstance*> sprites;
 
 	for (uint32_t i = 0; i < 5; ++i) {
@@ -121,8 +110,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		SpriteInstance* sprite = new SpriteInstance();
 		// 偶数番目はuvChecker.png、奇数番目はmonsterBall.pngにする
 		std::string texturePath = (i % 2 == 0) ? "resources/plane/uvChecker.png" : "resources/sprite/monsterBall.png";
-		uint32_t textureIndex = TextureManager::GetInstance()->GetTextureIndexByFilePath(texturePath);
-		sprite->Initialize(spriteManager, textureIndex);
+		sprite->Initialize(spriteManager, texturePath);
 		sprite->SetPosition({ 100.0f + i * 200.0f, 100.0f });
 		sprite->SetSize({ 150.0f, 150.0f });
 		// 配列(sprites)に1体分(sprite)を追加する
@@ -138,6 +126,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	// 作成したインスタンスの初期化関数を呼び出す
 	input->Initialize(windowsApi);
+
+	//======================================
+	// ImGuiManagerクラスの生成と初期化
+	//======================================
+
+	ImGuiManager* imGuiManager = new ImGuiManager();
+	imGuiManager->Initialize(windowsApi, dxPlatform, srvManager);
 
 	//==============================
 	// 現在時刻でのログファイルの作成
@@ -207,7 +202,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	// パーティクルマネージャーの生成と初期化(SRVインデックスは自動割り当て)
 	std::unique_ptr<ParticleManager> particleManager = std::make_unique<ParticleManager>();
-	particleManager->Initialize(dxPlatform);
+	particleManager->Initialize(dxPlatform, srvManager);
 
 	// Emitterの初期化
 	Emitter emitter{};
@@ -253,8 +248,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		{ 0.0f, 0.0f, -10.0f }
 	};
 
-	// 現在選択中のブレンドモード
+	// 現在選択中のブレンドモード(3Dモデル・パーティクル用)
 	int currentBlendMode = kBlendModeNormal;
+
+	// 現在選択中のブレンドモード(Sprite用)
+	int currentSpriteBlendMode = kBlendModeNormal;
+
+	// Spriteブレンドモードの適用方式(0: 全体一括, 1: 1枚ごと個別)
+	int spriteBlendApplyMode = 0;
 
 	// 3Dモデルとパーティクルの表示選択フラグ
 	bool isDrawModel = true;
@@ -282,7 +283,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Transform fenceModelUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 	Transform terrainModelUvTransform{ { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 
-	// DirectionalLightライトの向き変数(正規化でスライダー値が書き換わるのを防ぐため分離する)
+	// DirectionalLightの向き変数(正規化でスライダー値が書き換わるのを防ぐため分離する)
 	Vector3 lightDirectionInput = { 0.0f, -1.0f, 0.0f };
 
 	// PointLightの減衰パラメータ初期設定
@@ -315,10 +316,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		input->Update();
 
 #ifdef USE_IMGUI
-		// ImGuiを使う
-		ImGui_ImplDX12_NewFrame();
-		ImGui_ImplWin32_NewFrame();
-		ImGui::NewFrame();
+		// ImGuiの受付開始
+		imGuiManager->Begin();
 #endif
 
 		//================
@@ -381,7 +380,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 			case 1:
 				meshInstance->SetModel("plane/plane.obj");
-				meshInstance->SetTextureIndex(TextureManager::GetInstance()->GetTextureIndexByFilePath("resources/plane/circle.png"));
+				meshInstance->SetTextureFilePath("resources/plane/circle.png");
 				currentTransform = &planeCircleTransform;
 				currentMaterialData = planeModelMaterialData;
 				currentUvTransform = &planeCircleUvTransform;
@@ -428,6 +427,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			spriteUvTransforms.resize(sprites.size(), { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } });
 		}
 
+		// ブレンドモード表示名
+		const char* blendModeItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
+
+		// All Spritesの値を全Spriteの個別設定へコピーしてPer Spriteへ切り替える関数
+		auto CopyBlendModeToAllSprites = [&]() {
+			BlendMode targetBlendMode = static_cast<BlendMode>(currentSpriteBlendMode);
+			for (SpriteInstance* sprite : sprites) {
+				sprite->SetBlendMode(targetBlendMode);
+			}
+			spriteBlendApplyMode = 1;
+			};
+
 		// 大まかなタブ分け(System / 3D Model / Sprite)
 		if (ImGui::BeginTabBar("SettingsTabs")) {
 
@@ -438,17 +449,29 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			if (ImGui::BeginTabItem("System / Camera")) {
 
 				//===========================================
-				// ブレンドモード切り替え用UI
+				// ブレンドモード切り替え用UI(Sprite用)
 				//===========================================
 
 				ImGui::Separator();
-				ImGui::Text("- Blend Mode -");
-				const char* blendModeItems[] = { "None", "Normal", "Add", "Subtract", "Multiply", "Screen" };
-				ImGui::Combo("Blend Mode", &currentBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
+				ImGui::Text("- Sprite Blend Mode Apply Type -");
+				ImGui::RadioButton("All Sprites", &spriteBlendApplyMode, 0);
+				ImGui::SameLine();
+				ImGui::RadioButton("Per Sprite", &spriteBlendApplyMode, 1);
 
-				// ブレンドモードのリセットボタン
-				if (ImGui::Button("Reset Blend Mode")) {
-					currentBlendMode = kBlendModeNormal;
+				if (spriteBlendApplyMode == 0) {
+					ImGui::Combo("Sprite Blend Mode", &currentSpriteBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
+
+					// Sprite用ブレンドモードのリセットボタン
+					if (ImGui::Button("Reset Sprite Blend Mode")) {
+						currentSpriteBlendMode = kBlendModeNormal;
+					}
+
+					// 選択中の値を全Spriteの個別設定へコピーしてPer Spriteへ切り替え
+					if (ImGui::Button("Copy to All & Per Sprite##System")) {
+						CopyBlendModeToAllSprites();
+					}
+				} else {
+					ImGui::Text("Edit each sprite in the 'Sprite' tab.");
 				}
 
 				//===========================================
@@ -480,6 +503,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 					// ブレンドモードのリセット
 					currentBlendMode = kBlendModeNormal;
+					currentSpriteBlendMode = kBlendModeNormal;
+					spriteBlendApplyMode = 0;
 
 					// 表示選択のリセット
 					isDrawModel = true;
@@ -502,7 +527,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 					// パーティクル関連のリセット
 					currentParticleTextureIndex = 0;
-					particleManager->SetTextureIndex(TextureManager::GetInstance()->GetTextureIndexByFilePath("resources/plane/uvChecker.png"));
+					particleManager->SetTextureFilePath("resources/plane/uvChecker.png");
 					*particleManager->GetIsParticlesUpdatePtr() = false;
 					*particleManager->GetUseAccelerationFieldPtr() = false;
 					*particleManager->GetUseBillboardPtr() = true;
@@ -562,6 +587,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						spriteUvTransforms[i] = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 						sprites[i]->SetUvTransform(MathUtils::MakeIdentity4x4());
 						sprites[i]->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+						sprites[i]->SetBlendMode(kBlendModeNormal);
 					}
 				}
 				ImGui::EndTabItem();
@@ -608,7 +634,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							isModelChanged = true;
 						}
 
-						// ラジオボタンの操作で currentModelIndex が変更された場合にモデルとポインタを再更新する
+						// currentModelIndex が変更された場合にモデルとポインタを再更新する
 						if (isModelChanged) {
 							ApplySelectedModel();
 						}
@@ -732,7 +758,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 						if (isParticleTextureChanged) {
 							std::string particleTexturePath = (currentParticleTextureIndex == 0) ? "resources/plane/uvChecker.png" : "resources/plane/circle.png";
-							particleManager->SetTextureIndex(TextureManager::GetInstance()->GetTextureIndexByFilePath(particleTexturePath));
+							particleManager->SetTextureFilePath(particleTexturePath);
 						}
 
 						ImGui::Separator();
@@ -756,7 +782,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						// Emitterの位置を操作するドラッグUI
 						ImGui::DragFloat3("EmitterTranslate", &emitter.transform.translate.x, 0.01f, -100.0f, 100.0f);
 
-						// Emitterの位置・時間の倍率をリセットするボタン
+						// Emitterの位置・頻度用時刻をリセットするボタン
 						if (ImGui::Button("Reset Emitter")) {
 							emitter.transform.translate = { 0.0f, 0.0f, 0.0f };
 							emitter.frequencyTime = 0.0f;
@@ -780,7 +806,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					if (ImGui::BeginTabItem("Light")) {
 
 						//===========================================
-						// ライトの設定
+						// マテリアルの反射設定
 						//===========================================
 
 						// 光沢度(shininess)の調整スライダー
@@ -801,7 +827,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						}
 
 						//===========================================
-						// ライトの設定
+						// 平行光源(DirectionalLight)の設定
 						//===========================================
 
 						ImGui::Separator();
@@ -859,6 +885,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							pointLightData->intensity = 1.0f;
 							pointLightData->radius = 10.0f;
 							pointLightData->decay = 1.0f;
+						}
+						ImGui::EndTabItem();
+					}
+
+					//-------------------------------------------
+					// Blend Mode
+					//-------------------------------------------
+
+					if (ImGui::BeginTabItem("Blend Mode")) {
+
+						ImGui::Separator();
+						ImGui::Text("- Blend Mode (3D Model & Particles) -");
+						ImGui::Combo("3D Model Blend Mode", &currentBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
+
+						// 3Dモデル用ブレンドモードのリセットボタン
+						if (ImGui::Button("Reset 3D Model Blend Mode")) {
+							currentBlendMode = kBlendModeNormal;
 						}
 
 						ImGui::EndTabItem();
@@ -989,6 +1032,42 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						}
 
 						//-------------------------------------------
+						// Blend Mode
+						//-------------------------------------------
+
+						if (ImGui::BeginTabItem("Blend Mode")) {
+
+							ImGui::Separator();
+							ImGui::Text("- Blend Mode Apply Type -");
+							ImGui::RadioButton("All Sprites", &spriteBlendApplyMode, 0);
+							ImGui::SameLine();
+							ImGui::RadioButton("Per Sprite", &spriteBlendApplyMode, 1);
+
+							if (spriteBlendApplyMode == 0) {
+								ImGui::Combo("All Sprites Blend Mode", &currentSpriteBlendMode, blendModeItems, IM_ARRAYSIZE(blendModeItems));
+
+								if (ImGui::Button("Reset All Sprites Blend Mode")) {
+									currentSpriteBlendMode = kBlendModeNormal;
+								}
+
+								// 選択中の値を全Spriteの個別設定へコピーしてPer Spriteへ切り替え
+								if (ImGui::Button("Copy to All & Per Sprite##Sprite")) {
+									CopyBlendModeToAllSprites();
+								}
+							} else {
+								int spriteBlendIndex = static_cast<int>(selectedSprite->GetBlendMode());
+								if (ImGui::Combo("Selected Sprite Blend Mode", &spriteBlendIndex, blendModeItems, IM_ARRAYSIZE(blendModeItems))) {
+									selectedSprite->SetBlendMode(static_cast<BlendMode>(spriteBlendIndex));
+								}
+
+								if (ImGui::Button("Reset Selected Sprite Blend Mode")) {
+									selectedSprite->SetBlendMode(kBlendModeNormal);
+								}
+							}
+							ImGui::EndTabItem();
+						}
+
+						//-------------------------------------------
 						// Sprite一括リセット
 						//-------------------------------------------
 
@@ -996,7 +1075,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 							ImGui::Separator();
 
-							// 選択中のSpriteのSRT・UV・色・ライトをまとめてリセットする
+							// 選択中のSpriteのSRT・UV・色・ブレンドモードをまとめてリセットする
 							if (ImGui::Button("Reset Selected Sprite")) {
 								selectedSprite->SetSize({ 150.0f, 150.0f });
 								selectedSprite->SetRotation(0.0f);
@@ -1004,10 +1083,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 								spriteUvTransforms[selectedSpriteIndex] = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 								selectedSprite->SetUvTransform(MathUtils::MakeIdentity4x4());
 								selectedSprite->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+								selectedSprite->SetBlendMode(kBlendModeNormal);
 							}
 
-							// すべてのSpriteのSRT・UV・色・ライトを初期状態にリセットする
+							// すべてのSpriteのSRT・UV・色・ブレンドモードを初期状態にリセットする
 							if (ImGui::Button("Reset All Sprites")) {
+								currentSpriteBlendMode = kBlendModeNormal;
 								for (size_t i = 0; i < sprites.size(); ++i) {
 									sprites[i]->SetSize({ 150.0f, 150.0f });
 									sprites[i]->SetRotation(0.0f);
@@ -1015,6 +1096,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 									spriteUvTransforms[i] = { { 1.0f, 1.0f, 1.0f },{ 0.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 0.0f } };
 									sprites[i]->SetUvTransform(MathUtils::MakeIdentity4x4());
 									sprites[i]->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+									sprites[i]->SetBlendMode(kBlendModeNormal);
 								}
 							}
 							ImGui::EndTabItem();
@@ -1065,7 +1147,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		// ViewProjectionMatrixの計算
 		Matrix4x4 viewProjectionMatrix = MathUtils::Multiply(viewMatrix, projectionMatrix);
 
-		// カメラのワールド座標を取得
+		// カメラのワールド座標を取得す
 		Vector3 cameraWorldPosition = { cameraMatrix.m[3][0], cameraMatrix.m[3][1], cameraMatrix.m[3][2] };
 
 		// Emitterの自動発生更新処理
@@ -1093,12 +1175,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			sprite->Update();
 		}
 
-		// ImGuiの内部コマンドを生成する
-#ifdef USE_IMGUI
-		ImGui::Render();
-#endif
+		// ImGuiの受付終了(内部コマンドを生成する)
+		imGuiManager->End();
 
-		// 数字の0キーが押されていたら(トリガー処理)
+		// 数字の0キーが押された瞬間なら(トリガー処理)
 		if (input->IsTriggerKey(DIK_0)) {
 			// 出力ウィンドウに「hit 0」と表示
 			OutputDebugStringA("hit 0\n");
@@ -1106,6 +1186,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 		// 描画前処理
 		dxPlatform->PreDraw();
+		srvManager->PreDraw();
 
 		// 3Dオブジェクトの描画
 		if (isDrawModel) {
@@ -1126,24 +1207,31 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		// Sprite(2D)の描画設定
 		//==========================================
 
-		// Spriteの描画準備(Spriteの描画に共通のグラフィックスコマンドを積む)
-		spriteManager->GeneralDrawingSettings();
+		// Spriteの描画(全体一括 or 1枚ごと個別)
+		if (spriteBlendApplyMode == 0) {
+			// Spriteの描画準備(Spriteの描画に共通のグラフィックスコマンドを積む)
+			spriteManager->GeneralDrawingSettings(static_cast<BlendMode>(currentSpriteBlendMode));
 
-		// Spriteの描画
-		for (SpriteInstance* sprite : sprites) {
-			sprite->Draw();
+			// Spriteの描画
+			for (SpriteInstance* sprite : sprites) {
+				sprite->Draw();
+			}
+		} else {
+			// Sprite1枚ごとにブレンドモードを切り替えて描画する
+			for (SpriteInstance* sprite : sprites) {
+				spriteManager->GeneralDrawingSettings(sprite->GetBlendMode());
+				sprite->Draw();
+			}
 		}
 
-		// 実際のcommandListのImGui描画コマンドを積む
-#ifdef USE_IMGUI
-		ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
-#endif
-
-#pragma endregion
+		// 実際のcommandListにImGui描画コマンドを積む
+		imGuiManager->Draw();
 
 		// 描画後処理
 		dxPlatform->PostDraw();
 	}
+
+#pragma endregion
 
 	// 終了時に記録する
 	Logger::Log(logStream, "Game Engine Terminated.");
@@ -1153,6 +1241,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//===========
 
 #pragma region 解放処理
+
+	//===========================
+	// ImGuiManagerの解放処理
+	//===========================
+
+	if (imGuiManager) {
+		imGuiManager->Finalize();
+		delete imGuiManager;
+		imGuiManager = nullptr;
+	}
 
 	//===========================
 	// 入力管理クラスの解放処理
@@ -1201,8 +1299,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	// ModelLibraryの解放処理
 	ModelLibrary::GetInstance()->Finalize();
 
-	// DirectXPlatformの解放
+	// DirectXPlatformの終了処理
 	dxPlatform->Finalize();
+
+	// SrvManagerの解放処理
+	srvManager->Finalize();
+	srvManager = nullptr;
+
+	// DirectXPlatformの解放
 	delete dxPlatform;
 	dxPlatform = nullptr;
 

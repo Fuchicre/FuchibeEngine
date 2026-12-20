@@ -1,9 +1,7 @@
 #pragma once
-#include "MaterialData.h"
-#include "ModelData.h"
 #include <wrl.h>
 #include <d3d12.h>
-#include "Material.h"
+#include <cstdint>
 #include "MathUtils.h"
 #include "DirectionalLight.h"
 #include "PointLight.h"
@@ -24,8 +22,8 @@ public:
 		Vector4 color;
 	};
 
-	// 初期化関数(srvIndexが0の場合はMeshManagerから自動採番する)
-	void Initialize(MeshManager* meshManager, uint32_t srvIndex = 0);
+	// 初期化関数(srvIndexがUINT32_MAXの場合はSrvManagerから自動採番する)
+	void Initialize(MeshManager* meshManager, uint32_t srvIndex = UINT32_MAX);
 
 	// 更新関数
 	void Update(const Matrix4x4& viewProjectionMatrix, const Vector3& cameraWorldPosition);
@@ -44,8 +42,8 @@ public:
 	PointLight* GetPointLightData() { return mPointLightData; }
 
 	// テクスチャ上書き用のsetter
-	void SetTextureIndex(uint32_t textureIndex) {
-		mOverrideTextureIndex = textureIndex;
+	void SetTextureFilePath(const std::string& textureFilePath) {
+		mOverrideTextureFilePath = textureFilePath;
 		mUseOverrideTexture = true;
 	}
 
@@ -90,7 +88,7 @@ private:
 
 	// テクスチャ上書き設定
 	bool mUseOverrideTexture = false;
-	uint32_t mOverrideTextureIndex = 0;
+	std::string mOverrideTextureFilePath;
 
 	Transform mTransform{};
 
